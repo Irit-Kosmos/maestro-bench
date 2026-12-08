@@ -37,6 +37,11 @@ const variables = computed(() => aggregator.value
   ? formulaVariables(formulas.value)
   : parsePromptVariables(props.snapshot.final_variables))
 
+// The custom parameters sent to the provider. A step's max tokens wins over a max_tokens parameter: that one is not shown
+const sentParams = computed(() => Object.entries(props.snapshot.final_params ?? {})
+  .filter(([name]) => !(name === 'max_tokens' && props.snapshot.final_max_tokens))
+  .map(([name, value]) => formatParam(name, value)))
+
 const mappings = computed<AgentInputMapping[]>(() => {
   if (!props.snapshot.final_input_mappings)
     return []
@@ -113,6 +118,24 @@ const openPrompts = reactive<Record<string, boolean>>({})
         </dt>
         <dd class="text-highlighted tabular-nums">
           {{ formatCount(snapshot.final_max_tokens) }}
+        </dd>
+      </div>
+      <div v-if="sentParams.length > 0" class="flex min-w-0 items-center gap-1.5">
+        <dt class="text-muted">
+          Parameters
+        </dt>
+        <dd class="flex min-w-0 flex-wrap gap-1">
+          <UBadge
+            v-for="param in sentParams"
+            :key="param"
+            color="neutral"
+            variant="soft"
+            size="sm"
+            class="max-w-64 font-mono"
+            :title="param"
+          >
+            <span class="truncate">{{ param }}</span>
+          </UBadge>
         </dd>
       </div>
       <div class="flex min-w-0 items-center gap-1.5">
