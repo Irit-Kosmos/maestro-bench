@@ -28,10 +28,9 @@ import async_jobs
 from batch_utils import parse_point
 from core.model_params import load_step_params
 from db import SessionDep
-from execution_stats import latest_figures
+from execution_stats import ListedExecution, latest_figures, listed_executions
 from experiment_utils import ExperimentConfigError, add_experiment, check_column_map
 from loading import by_id, grouped_by, people
-from results_files import execution_row_count
 from schemas.experiments import (
     DatasetResponse,
     ExperimentAgentConfigResponse,
@@ -47,7 +46,6 @@ from tables import (
     Dataset,
     Experiment,
     ExperimentAgentConfig,
-    ExperimentExecution,
 )
 from workspace_scope import current_user_id, current_workspace_id
 
@@ -75,13 +73,7 @@ def _build_experiment_responses(
         ids,
         col(ExperimentAgentConfig.id),
     )
-    executions = grouped_by(
-        session,
-        ExperimentExecution,
-        ExperimentExecution.experiment_id,
-        ids,
-        col(ExperimentExecution.started_at).desc(),
-    )
+    executions = listed_executions(session, ids)
     return [
         _experiment_response(
             experiment,
@@ -108,7 +100,7 @@ def _experiment_response(
     batch: Batch | None,
     author: PersonResponse | None,
     experiment_configs: list[ExperimentAgentConfig],
-    executions: list[ExperimentExecution],
+    executions: list[ListedExecution],
 ) -> ExperimentResponse:
     """`executions` are ordered from the newest to the oldest."""
     latest_with_results = next((e for e in executions if e.results_file_path), None)
@@ -141,9 +133,7 @@ def _experiment_response(
         batch_name=batch.name if batch else None,
         variant=parse_point(experiment.variant) or None,
         column_map=json.loads(experiment.column_map) if experiment.column_map else None,
-        row_count=execution_row_count(latest_with_results)
-        if latest_with_results
-        else None,
+        row_count=latest_with_results.row_count if latest_with_results else None,
         last_run_at=executions[0].started_at if executions else None,
         latest_analyzable_execution_id=latest_analyzable.id
         if latest_analyzable

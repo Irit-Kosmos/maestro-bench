@@ -18,22 +18,32 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 """
-Facts read from execution results files, cached while the file is unchanged.
+Reading execution results files.
 
-A completed execution's results file never changes, so lists that show a row
-count for every execution only parse each file once.
+A completed execution's results file never changes once written. Its row count
+is kept on the execution itself (``ExperimentExecution.row_count``), so lists
+never open these files; the pages that do need a file's rows share a small cache
+of parsed files, keyed by the file's identity on disk.
 """
 
 import json
 import logging
-from functools import lru_cache
+import threading
+from collections import OrderedDict
 from pathlib import Path
+from typing import Any
 
-from analysis import row_count
 from tables import ExperimentExecution
 from workspace_files import confine, results_dir
 
 logger = logging.getLogger(__name__)
+
+# Parsed results files kept in memory. A file takes several times its size on disk
+# once parsed, and some weigh tens of megabytes: the cache is bounded both by a
+# number of files and by the total size on disk of the files it holds. A file
+# bigger than that budget is parsed for its request and not kept.
+PARSED_CACHE_SIZE = 32
+PARSED_CACHE_BYTES = 64 * 1024 * 1024
 
 
 def results_path(execution: ExperimentExecution) -> Path | None:
@@ -55,23 +65,64 @@ def results_path(execution: ExperimentExecution) -> Path | None:
         return None
 
 
-@lru_cache(maxsize=512)
-def _row_count(path: str, mtime_ns: int, size: int) -> int | None:
-    try:
-        with open(path) as f:
-            return row_count(json.load(f))
-    except (OSError, ValueError) as e:
-        logger.warning("Could not read results file %s: %s", path, e)
-        return None
+class _ParsedFiles:
+    """
+    The last few JSON files parsed, by (path, mtime_ns, size).
 
+    A file rewritten in place gets another key, so a stale parse is never served;
+    the least recently used one falls out once the cache is full. Endpoints run in
+    a thread pool, hence the lock.
+    """
 
-def execution_row_count(execution: ExperimentExecution) -> int | None:
-    """Rows processed by an execution, or None while it has no results file."""
-    path = results_path(execution)
-    if path is None:
-        return None
-    try:
+    def __init__(self, size: int, max_bytes: int = PARSED_CACHE_BYTES) -> None:
+        self.size = size
+        self.max_bytes = max_bytes
+        self._bytes = 0
+        self._files: OrderedDict[tuple[str, int, int], Any] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def load(self, path: Path) -> Any:
+        """The parsed content of `path`. Raises OSError or ValueError like json.load."""
         stat = path.stat()
-    except OSError:
+        key = (str(path), stat.st_mtime_ns, stat.st_size)
+        with self._lock:
+            if key in self._files:
+                self._files.move_to_end(key)
+                return self._files[key]
+        # Parsed outside the lock: two requests may parse the same file at once,
+        # which is cheaper than making every other file wait
+        with open(path) as f:
+            data = json.load(f)
+        if stat.st_size > self.max_bytes:
+            return data
+        with self._lock:
+            if key not in self._files:
+                self._bytes += stat.st_size
+            self._files[key] = data
+            self._files.move_to_end(key)
+            while len(self._files) > self.size or self._bytes > self.max_bytes:
+                (_, _, dropped_size), _ = self._files.popitem(last=False)
+                self._bytes -= dropped_size
+        return data
+
+    def clear(self) -> None:
+        with self._lock:
+            self._files.clear()
+            self._bytes = 0
+
+
+_parsed_files = _ParsedFiles(PARSED_CACHE_SIZE)
+
+
+def load_results(execution: ExperimentExecution) -> dict | None:
+    """
+    The parsed results file of an execution, or None while it has none.
+
+    The result is shared with every other caller through the cache: read it,
+    never change it (copy what has to change).
+    """
+    path = results_path(execution)
+    if path is None or not path.exists():
         return None
-    return _row_count(str(path), stat.st_mtime_ns, stat.st_size)
+    return _parsed_files.load(path)
+

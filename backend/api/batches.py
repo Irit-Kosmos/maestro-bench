@@ -59,7 +59,7 @@ from core.orchestrator import AGGREGATOR
 from core.steps import agent_id_of, split_step, step_label
 from dataset_utils import dataset_shape, validate_dataset_file
 from db import SessionDep
-from execution_stats import latest_figures
+from execution_stats import ListedExecution, latest_figures, listed_executions
 from experiment_utils import (
     ExperimentConfigError,
     add_experiment,
@@ -67,7 +67,6 @@ from experiment_utils import (
     new_sampling_seed,
 )
 from loading import by_id, grouped_by, people
-from results_files import execution_row_count
 from schemas.batches import (
     BatchCancelResponse,
     BatchCreate,
@@ -87,7 +86,6 @@ from tables import (
     Batch,
     Dataset,
     Experiment,
-    ExperimentExecution,
     Model,
     Prompt,
     PromptVersion,
@@ -462,12 +460,8 @@ def _build_batch_responses(
         col(Experiment.id),
     )
     experiments = [e for batch in batches for e in experiments_of[batch.id]]
-    executions_of = grouped_by(
-        session,
-        ExperimentExecution,
-        ExperimentExecution.experiment_id,
-        [e.id for e in experiments if e.id is not None],
-        col(ExperimentExecution.started_at).desc(),
+    executions_of = listed_executions(
+        session, [e.id for e in experiments if e.id is not None]
     )
 
     # The agents each experiment's latest execution ran, in order
@@ -566,7 +560,7 @@ def _batch_response(
     base: Experiment | None,
     author: PersonResponse | None,
     datasets: list[Dataset],
-    executions_of: dict[int, list[ExperimentExecution]],
+    executions_of: dict[int, list[ListedExecution]],
     agent_names_of: dict[int, list[str]],
 ) -> BatchResponse:
     variations = json.loads(batch.variations or "[]")
@@ -593,7 +587,7 @@ def _batch_response(
     ]
 
     experiment_responses = []
-    earlier_executions: list[ExperimentExecution] = []
+    earlier_executions: list[ListedExecution] = []
     for experiment in experiments:
         point = parse_point(experiment.variant)
         coordinates = [
@@ -629,7 +623,7 @@ def _batch_response(
                 last_completed_execution_id=last_completed.id if last_completed else None,
                 started_at=execution.started_at if execution else None,
                 completed_at=execution.completed_at if execution else None,
-                row_count=execution_row_count(execution) if execution else None,
+                row_count=execution.row_count if execution else None,
                 agent_names=agent_names,
                 **latest_figures(executions),
             )

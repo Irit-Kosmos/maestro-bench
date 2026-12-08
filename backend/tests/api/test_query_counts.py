@@ -30,6 +30,7 @@ from contextlib import contextmanager
 import pytest
 from sqlalchemy import event
 
+import results_files
 from api import (
     agents,
     aggregators,
@@ -313,3 +314,29 @@ def test_computing_an_analysis_does_not_cost_more_queries_per_run(client, engine
     big = compute(populate(engine, experiments=8, agents=1))
 
     assert big == small
+
+
+LISTS = [
+    "/experiments",
+    "/experiments/{experiment}/executions",
+    "/batches",
+    "/batches/{batch}",
+    "/executions/{execution}",
+    "/analyses/executions",
+    "/dashboard",
+]
+
+
+def test_lists_do_not_open_results_files(client, engine, monkeypatch):
+    ids = populate(engine, experiments=2, agents=1, batch_size=2)
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("a list opened a results file")
+
+    # Row counts come from the executions themselves
+    monkeypatch.setattr(results_files, "load_results", refuse)
+    monkeypatch.setattr(results_files._ParsedFiles, "load", refuse)
+    monkeypatch.setattr(results_files, "results_path", refuse)
+    for path in LISTS:
+        response = client.get(path.format(**ids))
+        assert response.status_code == 200, (path, response.text)

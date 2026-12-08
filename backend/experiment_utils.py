@@ -733,6 +733,7 @@ def process_pipeline_results(
     stored_path = str(results_file_path.relative_to(results_dir))
     if session:
         execution.results_file_path = stored_path
+        execution.row_count = len(pipeline_results)
         # Store summary metrics on execution record
         execution.total_tokens = total_tokens_in + total_tokens_out
         execution.total_cost_usd = round(total_cost, 6)

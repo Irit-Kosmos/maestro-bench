@@ -37,7 +37,7 @@ from core.json_output import parse_json_output, scalar_paths
 from db import SessionDep
 from loading import by_id, people
 from references import missing_ids
-from results_files import execution_row_count, results_path
+from results_files import load_results
 from schemas.analyses import (
     AgentFields,
     AgentRowOutput,
@@ -122,14 +122,6 @@ def _check_config(schema: AnalysisConfigSchema) -> None:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
 
-def _load_results(execution: ExperimentExecution) -> dict | None:
-    path = results_path(execution)
-    if path is None or not path.exists():
-        return None
-    with open(path) as f:
-        return json.load(f)
-
-
 def _default_label(experiment: Experiment | None, results: dict, agent: str) -> str:
     name = experiment.name if experiment else "Unknown experiment"
     agents = (results.get("configuration_used") or {}).get("agents") or []
@@ -165,7 +157,7 @@ def _compute(
             continue
 
         experiment = experiments.get(execution.experiment_id)
-        results = _load_results(execution)
+        results = load_results(execution)
         if results is None:
             responses.append(
                 RunResultResponse(
@@ -277,7 +269,7 @@ def list_available_executions(session: SessionDep):
                 dataset_name=dataset.get("name"),
                 started_at=execution.started_at,
                 completed_at=execution.completed_at,
-                row_count=execution_row_count(execution),
+                row_count=execution.row_count,
                 agents=agents_of[execution.id],
             )
         )
@@ -294,7 +286,7 @@ def get_execution_fields(
     execution = session.get(ExperimentExecution, execution_id)
     if not execution:
         raise HTTPException(status_code=404, detail="Execution not found")
-    results = _load_results(execution)
+    results = load_results(execution)
     if results is None:
         raise HTTPException(status_code=404, detail="No results file available")
 
@@ -339,7 +331,7 @@ def get_execution_row(
     execution = session.get(ExperimentExecution, execution_id)
     if not execution:
         raise HTTPException(status_code=404, detail="Execution not found")
-    results = _load_results(execution)
+    results = load_results(execution)
     if results is None:
         raise HTTPException(status_code=404, detail="No results file available")
 

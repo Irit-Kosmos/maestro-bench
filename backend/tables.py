@@ -412,6 +412,9 @@ class ExperimentExecution(Authored, table=True):
 
     # Results storage
     results_file_path: str | None = None
+    # Rows in the results file, kept here so that lists never have to open it;
+    # None while the execution has no results file
+    row_count: int | None = None
 
     # Aggregated metrics
     total_tokens: int | None = None

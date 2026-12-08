@@ -133,6 +133,8 @@ def test_a_run_completes_and_writes_its_results(engine, experiment_id, pipeline)
         ROWS,
     )
     assert execution.results_file_path
+    # Stored, so that lists need not open the results file
+    assert execution.row_count == ROWS
     assert published[0][:2] == ("status", "running")
     assert published[-1][:2] == ("status", "completed")
     assert max(done for _, _, done in published) == ROWS

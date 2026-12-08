@@ -24,6 +24,7 @@ rows of a past execution, and suggesting the paths an agent's outputs contain.
 
 import json
 from collections import defaultdict
+from collections.abc import Sequence
 
 from fastapi import APIRouter, HTTPException
 from sqlmodel import Session, col, select
@@ -35,7 +36,7 @@ from core.json_output import list_paths, parse_json_output, scalar_paths
 from core.orchestrator import AGGREGATOR, AgentConfig, run_aggregator
 from core.steps import agent_id_of, mapping_source
 from db import SessionDep
-from results_files import results_path
+from results_files import load_results
 from schemas.aggregators import (
     AgentOutputPaths,
     AggregatorPreviewRequest,
@@ -53,14 +54,9 @@ PREVIEW_ROWS = 5
 # Executions and rows scanned to suggest output paths
 PATH_SCAN_EXECUTIONS = 5
 PATH_SCAN_ROWS = 50
-
-
-def _load_results(execution: ExperimentExecution) -> dict | None:
-    path = results_path(execution)
-    if path is None or not path.exists():
-        return None
-    with open(path) as f:
-        return json.load(f)
+# Executions looked at per query while searching for the ones that ran some steps:
+# callers stop after the first few found, so the rest are never loaded
+EXECUTIONS_PAGE = 20
 
 
 def _executions_with(
@@ -77,14 +73,49 @@ def _executions_with(
     Yields the execution, the name of each of its steps by key, and the key of
     the step standing for each of the ones asked.
     """
-    executions = session.exec(
+    query = (
         select(ExperimentExecution)
         .where(
             ExperimentExecution.status == "completed",
             col(ExperimentExecution.results_file_path).is_not(None),
         )
-        .order_by(col(ExperimentExecution.started_at).desc())
-    ).all()
+        .order_by(
+            col(ExperimentExecution.started_at).desc(), col(ExperimentExecution.id).desc()
+        )
+    )
+    # Only executions that ran something for every step asked can qualify: the
+    # step under its own key, or another step of its agent (with the version
+    # asked). The exact choice is made below; this keeps the others out of reach.
+    for step in steps:
+        ran_step = (col(AgentExecutionSnapshot.step_key) == step) | (
+            col(AgentExecutionSnapshot.agent_id) == agent_id_of(step)
+        )
+        version = (versions or {}).get(step)
+        if version is not None:
+            ran_step &= col(AgentExecutionSnapshot.prompt_version_id) == version
+        query = query.where(
+            select(AgentExecutionSnapshot.id)
+            .where(
+                AgentExecutionSnapshot.execution_id == ExperimentExecution.id, ran_step
+            )
+            .exists()
+        )
+    offset = 0
+    while True:
+        executions = session.exec(query.offset(offset).limit(EXECUTIONS_PAGE)).all()
+        if not executions:
+            return
+        offset += len(executions)
+        yield from _qualifying(session, executions, steps, versions)
+
+
+def _qualifying(
+    session: Session,
+    executions: Sequence[ExperimentExecution],
+    steps: set[str],
+    versions: dict[str, int] | None,
+):
+    """The executions of a page that ran every step asked, as `_executions_with` yields them."""
     snapshots_of: dict[int, list] = defaultdict(list)
     if executions:
         for snapshot in session.exec(
@@ -193,7 +224,7 @@ def preview_aggregator(
         steps_named: dict[str, list[str]] = defaultdict(list)
         for step, name in names.items():
             steps_named[name].append(step)
-        results = _load_results(execution)
+        results = load_results(execution)
         if results is None:
             continue
         aggregator = AgentConfig(
@@ -255,7 +286,7 @@ def get_agent_output_paths(
     step = str(agent_id)
     versions = {step: prompt_version_id} if prompt_version_id else None
     for execution, names, standing_for in _executions_with(session, {step}, versions):
-        results = _load_results(execution)
+        results = load_results(execution)
         if results is None:
             continue
         for row in result_rows(results)[:PATH_SCAN_ROWS]:

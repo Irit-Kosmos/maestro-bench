@@ -31,7 +31,6 @@ from sqlmodel import Session, col, func, select
 
 from db import SessionDep
 from loading import by_id, grouped_by, people
-from results_files import execution_row_count
 from schemas.dashboard import (
     DashboardActiveExperiment,
     DashboardActivity,
@@ -184,7 +183,7 @@ def _recent_experiments(
                 batch_name=batch.name if batch else None,
                 dataset_name=dataset.name if dataset else None,
                 models=models[experiment.id],
-                row_count=execution_row_count(execution) if execution else None,
+                row_count=execution.row_count if execution else None,
                 duration_seconds=duration,
                 total_tokens=execution.total_tokens if execution else None,
                 total_cost_usd=execution.total_cost_usd if execution else None,
