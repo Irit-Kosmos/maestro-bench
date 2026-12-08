@@ -56,6 +56,13 @@ export default defineNuxtConfig({
     customCollections: [
       { prefix: 'custom', dir: './app/assets/icons' },
     ],
+    // The icons the code names are shipped with the app, so a page never waits on them or draws them late.
+    // Names built at runtime (status, provider logos) are still fetched the first time
+    clientBundle: {
+      scan: true,
+      includeCustomCollections: true,
+      sizeLimitKb: 512,
+    },
   },
 
   css: ['~/assets/css/main.css'],
