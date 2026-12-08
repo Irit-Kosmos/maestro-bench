@@ -23,10 +23,12 @@
 import type { CommandPaletteGroup } from '@nuxt/ui'
 import type { Batch, Dataset, Experiment, Prompt } from '~/types'
 
-const { data: experiments } = await useMyLazyFetch<Experiment[]>('/experiments')
-const { data: batches } = await useMyLazyFetch<Batch[]>('/batches')
-const { data: datasets } = await useMyLazyFetch<Dataset[]>('/datasets')
-const { data: prompts } = await useMyLazyFetch<Prompt[]>('/prompts')
+// The palette lives in the layout, open or not: it reads its lists when it opens, not with every page.
+// They are the lists' own pages' data, so what a page has read is offered at once
+const { data: experiments, refresh: refreshExperiments } = await useMyLazyFetch<Experiment[]>('/experiments', { immediate: false })
+const { data: batches, refresh: refreshBatches } = await useMyLazyFetch<Batch[]>('/batches', { immediate: false })
+const { data: datasets, refresh: refreshDatasets } = await useMyLazyFetch<Dataset[]>('/datasets', { immediate: false })
+const { data: prompts, refresh: refreshPrompts } = await useMyLazyFetch<Prompt[]>('/prompts', { immediate: false })
 
 const { studies } = useStudies()
 const router = useRouter()
@@ -36,6 +38,12 @@ const icons = useAppConfig().ui.icons
 const { canEdit } = useCurrentWorkspace()
 
 const open = ref(false)
+watch(open, (isOpen) => {
+  if (isOpen) {
+    for (const refresh of [refreshExperiments, refreshBatches, refreshDatasets, refreshPrompts])
+      refresh({ dedupe: 'defer' })
+  }
+})
 
 /**
  * Closes the palette, then runs the action once it has left the DOM. Switching theme or opening a page re-renders
