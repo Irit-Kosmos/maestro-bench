@@ -24,9 +24,12 @@ from datetime import UTC, datetime
 import uvicorn
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from starlette.datastructures import Headers
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.types import Receive, Scope, Send
 
 import async_jobs
 import config
@@ -150,6 +153,30 @@ for module in WORKSPACE_ROUTERS:
 # What a public link opens: no sign-in, and nothing of the workspace but what the link reaches
 app.include_router(shared.router)
 app.middleware("http")(shared.public_headers)
+
+
+class _GZipButStreams(GZipMiddleware):
+    """
+    Compress responses, except the live event stream.
+
+    Starlette does not compress a text/event-stream response, but it still holds
+    its headers back until the first event: a stream with nothing to say would
+    not count as open until its first keep-alive ping, seconds later. Requests
+    for a stream are passed through untouched instead.
+    """
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and "text/event-stream" in Headers(scope=scope).get(
+            "accept", ""
+        ):
+            await self.app(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)
+
+
+# Lists of experiments and batches run to a hundred kilobytes and more of JSON,
+# which compresses tenfold. Added last so that it wraps every other layer.
+app.add_middleware(_GZipButStreams, minimum_size=1024, compresslevel=6)
 
 
 @app.get("/health")
