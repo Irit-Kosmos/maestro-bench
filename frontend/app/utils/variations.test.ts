@@ -17,7 +17,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { AgentConfiguration, PromptVersion, VariationDraft } from '~/types'
+import type { AgentConfiguration, FieldVariationDraft, PromptVersion, VariationDraft } from '~/types'
 import { describe, expect, it } from 'vitest'
 import { addedVariables, addedVariablesByStep, columnMap, datasetVariation, formSignature, missingColumns, resolveVariations, shadowedColumns, unmappedAddedCount, usedColumns, variationCount, variationIssues } from './variations'
 
@@ -30,7 +30,7 @@ const config: AgentConfiguration = {
   input_mappings: [{ variable: 'text', source: 'dataset', sourceColumn: 'text' }],
 }
 
-const draft = (extras: number[], field: VariationDraft['field'] = 'prompt_version_id'): VariationDraft => ({ step_key: '7', field, extras })
+const draft = (extras: number[], field: FieldVariationDraft['field'] = 'prompt_version_id'): VariationDraft => ({ step_key: '7', field, extras })
 
 describe('addedVariables', () => {
   it('lists the variables the current prompt lacks, once each', () => {

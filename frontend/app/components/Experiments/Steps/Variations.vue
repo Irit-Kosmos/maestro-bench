@@ -22,10 +22,11 @@
 <script setup lang="ts">
 import type { PipelineItem } from '~/composables/useAgentPipeline'
 import type { DatasetShape } from '~/composables/useDatasetShapes'
-import type { AgentInputMapping, Dataset, DatasetAxisDraft, Model, PromptVersion, VariationDraft, VariationField } from '~/types'
+import type { AgentInputMapping, Dataset, DatasetAxisDraft, FieldVariationDraft, JsonValue, Model, PromptVersion, VariationDraft, VariationField } from '~/types'
 
-// Turns the experiment into a batch: each variation is an axis (a step's model, prompt version or
-// temperature and the values to try besides the current one), and one experiment runs per combination.
+// Turns the experiment into a batch: each variation is an axis (a step's model, prompt version,
+// temperature or custom parameter, and the values to try besides the current one), and one experiment
+// runs per combination.
 // The current setup is always one of the runs, so its value is part of every axis.
 // The dataset is an axis too: the same setup on other datasets, whose columns stand for the base one's.
 const props = defineProps<{
@@ -99,17 +100,17 @@ const incomplete = computed(() => variations.value.some(v => v.extras.length ===
   || (datasetAxis.value !== null && datasetExtras.value.length === 0))
 const anyAxis = computed(() => variations.value.length > 0 || datasetAxis.value !== null)
 
-function baseOf(variation: VariationDraft) {
+function baseOf(variation: FieldVariationDraft) {
   return baseValue(steps.value.find(item => item.key === variation.step_key)?.config, variation.field)
 }
 
 // The current value is shown ticked and cannot be unticked: it is the setup the other values are compared to
-function withBase(variation: VariationDraft): number[] {
+function withBase(variation: FieldVariationDraft): number[] {
   const base = baseOf(variation)
   return base === null ? variation.extras : [base, ...variation.extras]
 }
 
-function onlyAdded(variation: VariationDraft, selected: unknown): number[] {
+function onlyAdded(variation: FieldVariationDraft, selected: unknown): number[] {
   const base = baseOf(variation)
   return (selected as number[]).filter(value => value !== base)
 }
@@ -168,11 +169,68 @@ function add() {
   const stepKey = steps.value[0]?.key
   if (stepKey === undefined)
     return
-  variations.value = [...variations.value, { step_key: stepKey, field: firstFreeField(stepKey), extras: [] }]
+  variations.value = [...variations.value, newVariationDraft(stepKey, firstFreeField(stepKey))]
 }
 
-function patch(index: number, change: Partial<VariationDraft>) {
-  variations.value = variations.value.map((v, i) => i === index ? { ...v, ...change } : v)
+function replace(index: number, draft: VariationDraft) {
+  variations.value = variations.value.map((v, i) => i === index ? draft : v)
+}
+
+// Another step or another field starts the axis over: its values were the old one's
+function setStep(index: number, stepKey: string) {
+  replace(index, newVariationDraft(stepKey, variations.value[index]!.field))
+}
+
+function setField(index: number, field: VariationField) {
+  replace(index, newVariationDraft(variations.value[index]!.step_key, field))
+}
+
+function setExtras(index: number, extras: number[]) {
+  const variation = variations.value[index]!
+  if (variation.field !== 'param')
+    replace(index, { ...variation, extras })
+}
+
+// --- Parameter axes: a custom parameter of the step's model ---
+
+function modelOf(stepKey: string) {
+  const modelId = steps.value.find(item => item.key === stepKey)?.config.model_id
+  return props.models?.find(m => m.id === modelId)
+}
+
+// The parameters the step's model sets, with what the setup sends; any other can be typed
+function paramItems(stepKey: string, current: string) {
+  const model = modelOf(stepKey)
+  const config = steps.value.find(item => item.key === stepKey)?.config
+  const sent = resolveParams(model?.params ?? [], config?.params)
+  const own = (model?.params ?? []).map(p => ({
+    label: p.name,
+    value: p.name,
+    description: p.name in sent ? `Now ${paramText(sent[p.name]!)}` : 'Not sent now',
+  }))
+  return current && !own.some(item => item.value === current)
+    ? [{ label: current, value: current, description: undefined }, ...own]
+    : own
+}
+
+// Values are read by the type the model gives the parameter; one it has not is read as JSON, else as text
+function paramTypeOf(stepKey: string, name: string) {
+  return modelOf(stepKey)?.params.find(p => p.name === name)?.type
+}
+
+function paramBase(stepKey: string, name: string) {
+  return baseParamValue(steps.value.find(item => item.key === stepKey)?.config, props.models ?? [], name)
+}
+
+function setParam(index: number, name: string) {
+  const variation = variations.value[index]!
+  replace(index, { step_key: variation.step_key, field: 'param', param: name.trim(), extras: [] })
+}
+
+function setParamValues(index: number, extras: JsonValue[]) {
+  const variation = variations.value[index]!
+  if (variation.field === 'param')
+    replace(index, { ...variation, extras })
 }
 
 function remove(index: number) {
@@ -197,7 +255,7 @@ watch(steps, (list) => {
   <ExperimentsSection
     id="variations"
     title="Variations"
-    description="Optional. Also run this setup with other models, prompts, temperatures or datasets: one experiment per combination, the current setup included."
+    description="Optional. Also run this setup with other models, prompts, temperatures, model parameters or datasets: one experiment per combination, the current setup included."
   >
     <template v-if="anyAxis" #actions>
       <div class="flex gap-2">
@@ -291,7 +349,7 @@ watch(steps, (list) => {
             :items="stepItems"
             class="w-full"
             aria-label="Agent"
-            @update:model-value="(key) => patch(index, { step_key: key as string, extras: [] })"
+            @update:model-value="(key) => setStep(index, key as string)"
           />
           <p v-else class="flex h-8 items-center truncate text-sm text-toned">
             {{ steps[0]?.label }}
@@ -303,7 +361,7 @@ watch(steps, (list) => {
             :items="fieldItems(variation.step_key)"
             class="w-full"
             aria-label="Field to vary"
-            @update:model-value="(field) => patch(index, { field: field as VariationField, extras: [] })"
+            @update:model-value="(field) => setField(index, field as VariationField)"
           />
 
           <ModelsSelect
@@ -315,7 +373,7 @@ watch(steps, (list) => {
             placeholder="Choose the models to run"
             class="w-full"
             aria-label="Models to run"
-            @update:model-value="(values) => patch(index, { extras: onlyAdded(variation, values) })"
+            @update:model-value="(values) => setExtras(index, onlyAdded(variation, values))"
           />
           <PromptsSelect
             v-else-if="variation.field === 'prompt_version_id'"
@@ -327,15 +385,45 @@ watch(steps, (list) => {
             placeholder="Choose the prompt versions to run"
             class="w-full"
             aria-label="Prompt versions to run"
-            @update:model-value="(values) => patch(index, { extras: onlyAdded(variation, values) })"
+            @update:model-value="(values) => setExtras(index, onlyAdded(variation, values))"
           />
           <ExperimentsTemperatureValues
-            v-else
+            v-else-if="variation.field === 'temperature'"
             :model-value="variation.extras"
             :base="baseOf(variation)"
             :model-default="modelDefaultOf(variation.step_key)"
-            @update:model-value="(values) => patch(index, { extras: values })"
+            @update:model-value="(values) => setExtras(index, values)"
           />
+          <div v-else-if="variation.field === 'param'" class="flex min-w-0 flex-col gap-2">
+            <USelectMenu
+              :model-value="variation.param || undefined"
+              :items="paramItems(variation.step_key, variation.param)"
+              value-key="value"
+              create-item="always"
+              :search-input="{ placeholder: 'Search or type a parameter…' }"
+              placeholder="Choose a parameter"
+              :ui="{ value: 'font-mono text-xs', content: 'min-w-72' }"
+              class="w-full max-w-64"
+              aria-label="Parameter to vary"
+              @update:model-value="(name: string) => setParam(index, name)"
+              @create="(name: string) => setParam(index, name)"
+            >
+              <template #item-label="{ item }">
+                <span class="font-mono text-xs">{{ item.label }}</span>
+              </template>
+              <template #create-item-label="{ item }">
+                Use <span class="font-mono text-xs">{{ item }}</span>
+              </template>
+            </USelectMenu>
+            <ExperimentsParamValues
+              v-if="variation.param"
+              :model-value="variation.extras"
+              :name="variation.param"
+              :base="paramBase(variation.step_key, variation.param)"
+              :type="paramTypeOf(variation.step_key, variation.param)"
+              @update:model-value="(values) => setParamValues(index, values)"
+            />
+          </div>
 
           <UButton
             icon="i-ph-x-bold"
