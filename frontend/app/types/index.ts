@@ -19,16 +19,36 @@
 
 // Core types for the MAESTRO-bench API
 
+/** Any value JSON can hold (Vue's refs leave it as is: see json-refs.d.ts) */
+export type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject
+export interface JsonObject { [key: string]: JsonValue }
+
+/** How a custom parameter's value is typed in and checked ("json" takes any JSON value) */
+export type ParamType = 'string' | 'integer' | 'number' | 'boolean' | 'json'
+
+/** A custom parameter sent to a model's provider as it is (reasoning_effort, thinking…) */
+export interface ModelParam {
+  name: string
+  type: ParamType
+  value: JsonValue
+}
+
+/** A step's own choice for a parameter: another value, one its model has not, or not sending it */
+export interface StepParam extends ModelParam {
+  /** false: the model's value is left out of the request (type and value then say nothing) */
+  sent?: boolean
+}
+
 export interface Model {
   id: number
   name: string
   provider: string
   description: string | null
-  max_tokens: number | null
   /** Some models take no temperature: none is ever sent to their provider */
   supports_temperature: boolean
   default_temperature: number | null
-  default_max_tokens: number | null
+  /** Everything else sent to the provider (max_tokens, reasoning_effort…) */
+  params: ModelParam[]
   is_active: boolean
   created_at: string
 }
@@ -118,6 +138,8 @@ export interface AgentConfiguration {
   model_id?: number
   temperature?: number
   max_tokens?: number
+  /** The step's own custom parameters, over its model's */
+  params?: StepParam[]
   is_active?: boolean
   execution_order?: number
   input_mappings?: AgentInputMapping[]
@@ -244,6 +266,8 @@ export interface AgentExecutionSnapshot {
   final_formulas?: string | null
   final_temperature?: number
   final_max_tokens?: number
+  /** Custom parameters sent to the provider; null on snapshots made before models had them */
+  final_params?: Record<string, JsonValue> | null
   execution_order: number
   created_at: string
 }
@@ -366,6 +390,7 @@ export interface CreateExperimentForm {
     model_id?: number
     temperature?: number
     max_tokens?: number
+    params?: StepParam[]
     is_active?: boolean
   }>
 
@@ -405,6 +430,7 @@ export interface ExperimentAgentConfig {
   model_id: number | null
   temperature: number | null
   max_tokens: number | null
+  params?: StepParam[]
   execution_order: number
   is_active: boolean
   input_mappings?: AgentInputMapping[] | null
@@ -579,7 +605,8 @@ export interface AvailableExecution {
 
 // --- Batches: experiments generated from one base configuration by varying agent fields ---
 
-export type VariationField = 'model_id' | 'prompt_version_id' | 'temperature'
+/** A field of a step a batch may vary; "param" is a custom parameter of its model, named by the axis */
+export type VariationField = 'model_id' | 'prompt_version_id' | 'temperature' | 'param'
 /** What a batch's axis varies: a field of a step, or the experiment's dataset */
 export type AxisField = VariationField | 'dataset_id'
 
@@ -588,18 +615,32 @@ export interface Variation {
   /** "dataset" for the dataset axis */
   step_key: string
   field: AxisField
-  /** A temperature of null is the model's own default */
-  values: (number | null)[]
+  /** The parameter a "param" axis varies */
+  param?: string
+  /** Ids, temperatures (null is the model's own default), or a parameter's values */
+  values: JsonValue[]
   /** Dataset axis only: for each dataset, the column that stands for each base column ({ base: column }) */
   column_maps?: Record<number, Record<string, string>>
 }
 
-/** One axis as edited in the form: only what is added to the base configuration's value */
-export interface VariationDraft {
+/** An axis on a model, a prompt version or a temperature, as edited: what is added to the base value */
+export interface FieldVariationDraft {
   step_key: string
-  field: VariationField
+  field: Exclude<VariationField, 'param'>
   extras: number[]
 }
+
+/** An axis on a custom parameter of the step's model, as edited */
+export interface ParamVariationDraft {
+  step_key: string
+  field: 'param'
+  /** Empty until one is picked */
+  param: string
+  extras: JsonValue[]
+}
+
+/** One axis as edited in the form: only what is added to the base configuration's value */
+export type VariationDraft = FieldVariationDraft | ParamVariationDraft
 
 /** The dataset axis as edited in the form: the datasets added to the base one, and the columns picked for them */
 export interface DatasetAxisDraft {
@@ -609,7 +650,7 @@ export interface DatasetAxisDraft {
 }
 
 export interface BatchVariationValue {
-  value: number | null
+  value: JsonValue
   label: string
   /** Dataset axis only: the columns of this dataset read under other names ({ name: column }) */
   column_map?: Record<string, string> | null
@@ -622,6 +663,7 @@ export interface BatchVariation {
   /** Name of the step: its agent's, then "name #2"…; "Dataset" for the dataset axis */
   agent_name: string
   field: AxisField
+  param?: string | null
   values: BatchVariationValue[]
 }
 
@@ -629,7 +671,8 @@ export interface BatchCoordinate {
   step_key: string
   agent_id: number | null
   field: AxisField
-  value: number | null
+  param?: string | null
+  value: JsonValue
   label: string
 }
 

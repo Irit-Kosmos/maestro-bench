@@ -20,14 +20,16 @@
 -->
 
 <script setup lang="ts">
+import type { ParamDraft } from '~/utils/modelParams'
+
 export interface ModelFormValues {
   name: string
   provider: string
   description: string
-  max_tokens: number | null
   supports_temperature: boolean
   default_temperature: number | null
-  default_max_tokens: number | null
+  /** Custom parameters as typed: read with draftParams */
+  params: ParamDraft[]
   is_active: boolean
 }
 
@@ -45,34 +47,28 @@ watch(() => form.value.supports_temperature, (supported) => {
     form.value.default_temperature = null
 })
 
-// Open from the start when the model already sets some of the advanced fields
-// (the modal mounts the form each time it opens, with the values in place)
-const advancedOpen = ref(
-  form.value.max_tokens != null
-  || form.value.default_max_tokens != null
-  || form.value.default_temperature != null
-  || !form.value.supports_temperature,
-)
-
 const { lacksCredentials, missingKeyAdvice } = useProviderStatus()
 const { isOwner } = useCurrentWorkspace()
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    <UFormField label="Name" required class="sm:col-span-2">
-      <UInput
-        v-model="form.name"
-        :placeholder="namePlaceholder"
-        required
-        autocomplete="off"
-        class="w-full"
-      />
-    </UFormField>
+  <div class="flex flex-col gap-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+      <UFormField label="Name" required>
+        <UInput
+          v-model="form.name"
+          :placeholder="namePlaceholder"
+          required
+          autocomplete="off"
+          class="w-full"
+        />
+      </UFormField>
 
-    <UFormField label="Provider" required class="sm:col-span-2">
-      <ModelsProviderSelect v-model="form.provider" class="w-full" />
-      <p v-if="lacksCredentials(form.provider)" class="mt-1.5 flex items-start gap-1.5 text-xs text-warning">
+      <UFormField label="Provider" required>
+        <ModelsProviderSelect v-model="form.provider" class="w-full" />
+      </UFormField>
+
+      <p v-if="lacksCredentials(form.provider)" class="-mt-2 flex items-start gap-1.5 text-xs text-warning sm:col-span-2">
         <UIcon name="i-ph-warning-bold" class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         <span>
           No API key for {{ providerMeta(form.provider).label }}: runs with this model will fail.
@@ -80,72 +76,46 @@ const { isOwner } = useCurrentWorkspace()
           <template v-else>{{ missingKeyAdvice }}</template>
         </span>
       </p>
-    </UFormField>
 
-    <UFormField label="Description" class="sm:col-span-2">
-      <UTextarea
-        v-model="form.description"
-        placeholder="Brief description of the model"
-        :rows="2"
-        class="w-full"
-      />
-    </UFormField>
-
-    <div class="flex items-center justify-between gap-3 rounded-md border border-default px-3 h-8 sm:col-span-2">
-      <label class="text-sm text-default" for="model-active">Active</label>
-      <USwitch id="model-active" v-model="form.is_active" size="sm" />
+      <UFormField label="Description" class="sm:col-span-2">
+        <UTextarea
+          v-model="form.description"
+          placeholder="What it is good at, when to pick it…"
+          :rows="2"
+          autoresize
+          class="w-full"
+        />
+      </UFormField>
     </div>
 
-    <!-- The tuning most models do without: folded away unless the model sets some of it -->
-    <UCollapsible v-model:open="advancedOpen" class="group/advanced sm:col-span-2">
-      <button
-        type="button"
-        class="flex w-full cursor-pointer items-center gap-2 rounded-md py-1 text-start text-sm font-medium text-highlighted outline-none focus-visible:outline-2 focus-visible:outline-inverted"
-      >
-        <UIcon name="i-ph-caret-right-bold" class="size-4 shrink-0 text-muted transition-transform duration-200 ease-(--ease-out) group-data-[state=open]/advanced:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
-        Advanced settings
-        <span class="truncate text-xs font-normal text-muted">Context window, max tokens, temperature</span>
-      </button>
-      <template #content>
-        <div class="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-2">
-          <UFormField label="Context window" hint="Tokens">
-            <UInput
-              v-model="form.max_tokens"
-              type="number"
-              min="1"
-              placeholder="e.g. 128000"
-              class="w-full"
-            />
-          </UFormField>
+    <!-- What is sent to the provider: a label column, each control right next to its label -->
+    <div class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 border-t border-default pt-4">
+      <span id="model-temperature-label" class="flex h-8 items-center text-sm font-medium text-highlighted">Temperature</span>
+      <div class="flex h-8 items-center gap-3">
+        <USwitch
+          v-model="form.supports_temperature"
+          size="sm"
+          aria-label="The model takes a temperature"
+        />
+        <UInput
+          v-if="form.supports_temperature"
+          v-model="form.default_temperature"
+          type="number"
+          step="0.1"
+          min="0"
+          max="2"
+          placeholder="Default"
+          size="sm"
+          class="w-24"
+          :ui="{ base: 'tabular-nums' }"
+          aria-labelledby="model-temperature-label"
+        />
+        <span v-else class="text-sm text-muted">Not sent</span>
+      </div>
 
-          <UFormField label="Default max tokens" hint="Tokens">
-            <UInput
-              v-model="form.default_max_tokens"
-              type="number"
-              min="1"
-              placeholder="e.g. 2048"
-              class="w-full"
-            />
-          </UFormField>
-
-          <div class="flex items-center justify-between gap-3 self-end rounded-md border border-default px-3 h-8">
-            <label class="text-sm text-default" for="model-supports-temperature">Supports temperature</label>
-            <USwitch id="model-supports-temperature" v-model="form.supports_temperature" size="sm" />
-          </div>
-
-          <UFormField v-if="form.supports_temperature" label="Default temperature">
-            <UInput
-              v-model="form.default_temperature"
-              type="number"
-              step="0.1"
-              min="0"
-              max="2"
-              placeholder="e.g. 0.7"
-              class="w-full"
-            />
-          </UFormField>
-        </div>
-      </template>
-    </UCollapsible>
+      <!-- On the line of the editor's first one: its column headings, else its add button -->
+      <span class="flex items-center text-sm font-medium text-highlighted" :class="form.params.length > 0 ? 'h-4' : 'h-8'">Parameters</span>
+      <ModelsParamsEditor v-model="form.params" />
+    </div>
   </div>
 </template>

@@ -52,18 +52,23 @@ const layout = computed(() => props.showProvider
   ? {
       grid: 'grid items-center gap-x-4 px-4 grid-cols-[minmax(0,1fr)_2.5rem_2rem] @xl:grid-cols-[minmax(0,1fr)_8rem_2.5rem_2rem] @3xl:grid-cols-[minmax(0,1fr)_8rem_4.5rem_2.5rem_2rem] @4xl:grid-cols-[minmax(0,1fr)_8rem_4.5rem_4rem_2.5rem_2rem]',
       provider: 'hidden @xl:flex',
-      context: 'hidden @3xl:block',
+      params: 'hidden @3xl:block',
       temperature: 'hidden @4xl:block',
     }
   : {
       grid: 'grid items-center gap-x-4 px-4 grid-cols-[minmax(0,1fr)_2.5rem_2rem] @xl:grid-cols-[minmax(0,1fr)_4.5rem_2.5rem_2rem] @3xl:grid-cols-[minmax(0,1fr)_4.5rem_4rem_2.5rem_2rem]',
       provider: 'hidden',
-      context: 'hidden @xl:block',
+      params: 'hidden @xl:block',
       temperature: 'hidden @3xl:block',
     },
 )
 
 const head = 'text-xs text-muted truncate'
+
+// Each parameter on its line, for the tooltip of the count
+function paramsTitle(model: Model) {
+  return model.params.length > 0 ? model.params.map(p => formatParam(p.name, p.value)).join('\n') : undefined
+}
 
 function menuItems(model: Model): DropdownMenuItem[][] {
   return [
@@ -115,7 +120,7 @@ function summary(group: ModelGroup) {
     <div class="h-8 border-b border-default bg-muted/60" :class="[layout.grid]" aria-hidden="true">
       <span :class="head">Model</span>
       <span :class="[head, layout.provider]">Provider</span>
-      <span class="text-end" :class="[head, layout.context]">Context</span>
+      <span class="text-end" :class="[head, layout.params]">Params</span>
       <span class="text-end" :class="[head, layout.temperature]">Temp.</span>
       <span class="text-end" :class="[head]">Active</span>
       <span />
@@ -217,10 +222,10 @@ function summary(group: ModelGroup) {
 
               <span
                 class="text-end text-xs tabular-nums text-toned"
-                :class="layout.context"
-                :title="model.max_tokens ? `Context window: ${model.max_tokens.toLocaleString('en-US')} tokens` : undefined"
+                :class="layout.params"
+                :title="paramsTitle(model)"
               >
-                <span class="sr-only">Context window </span>{{ model.max_tokens ? formatTokens(model.max_tokens) : '—' }}
+                <span class="sr-only">Parameters </span>{{ model.params.length || '—' }}
               </span>
               <span class="text-end text-xs tabular-nums text-toned" :class="layout.temperature">
                 <span class="sr-only">Temperature </span>{{ model.default_temperature ?? '—' }}
