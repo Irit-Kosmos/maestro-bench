@@ -176,6 +176,7 @@ useCreateFromQuery(handleCreateClick)
 
 <template>
   <BasePageContent
+    fill
     :loading="pending && !datasets"
     :error="!datasets && !!error"
     :error-kind="fetchErrorKind(error)"
@@ -194,9 +195,10 @@ useCreateFromQuery(handleCreateClick)
     </template>
 
     <!-- Datasets List -->
-    <div v-if="datasets && datasets.length > 0">
+    <div v-if="datasets && datasets.length > 0" class="flex flex-col flex-1 min-h-0">
       <BaseDataTable
-        :data="[...(datasets || [])]"
+        fill
+        :data="datasets"
         :columns="columns"
         :filters="filters"
         :sorts="sorts"

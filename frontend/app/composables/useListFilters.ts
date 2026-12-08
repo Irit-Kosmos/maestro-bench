@@ -19,6 +19,7 @@
 
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { FilterSpec, FilterState } from '~/utils/filters'
+import { refDebounced } from '@vueuse/core'
 import { buildFilterDefinitions, emptyFilterState, hasActiveFilters, matchesSpecs, matchesTerms, searchTerms } from '~/utils/filters'
 
 /**
@@ -33,15 +34,26 @@ export function useListFilters<T>(
   searchText: (item: T) => string,
   filters: Ref<FilterState> = ref({}),
 ) {
-  const search = ref('')
+  const search = shallowRef('')
+  // The list follows the box once typing pauses: a long list is not filtered again on every key
+  const appliedSearch = refDebounced(search, 120)
 
   const items = computed(() => toValue(source) ?? [])
   const definitions = computed(() => buildFilterDefinitions(items.value, toValue(specs)))
 
+  // What a search reads of each item, worked out once per list rather than once per key typed. Only read while
+  // something is searched
+  const texts = computed(() => new Map(items.value.map(item => [item, searchText(item).toLowerCase()])))
+
   const filtered = computed(() => {
-    const terms = searchTerms(search.value)
+    const terms = searchTerms(appliedSearch.value)
     const active = toValue(specs)
-    return items.value.filter(item => matchesSpecs(item, active, filters.value) && matchesTerms(searchText(item), terms))
+    const state = filters.value
+    const anyFilter = hasActiveFilters(state)
+    if (!terms.length && !anyFilter)
+      return items.value
+    return items.value.filter(item => (!anyFilter || matchesSpecs(item, active, state))
+      && (!terms.length || matchesTerms(texts.value.get(item) ?? '', terms)))
   })
 
   const hasFilters = computed(() => !!search.value.trim() || hasActiveFilters(filters.value))

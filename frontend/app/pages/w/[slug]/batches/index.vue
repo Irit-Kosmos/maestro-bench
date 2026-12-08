@@ -135,6 +135,7 @@ async function confirmDelete() {
 
 <template>
   <BasePageContent
+    fill
     :loading="pending && !batches"
     :error="!batches && !!error"
     :error-kind="fetchErrorKind(error)"
@@ -154,9 +155,10 @@ async function confirmDelete() {
       </UTooltip>
     </template>
 
-    <div v-if="batches && batches.length > 0">
+    <div v-if="batches && batches.length > 0" class="flex flex-col flex-1 min-h-0">
       <BaseDataTable
-        :data="[...batches]"
+        fill
+        :data="batches"
         :columns="columns"
         :filters="filters"
         :sorts="sorts"

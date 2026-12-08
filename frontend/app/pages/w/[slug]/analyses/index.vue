@@ -140,6 +140,7 @@ async function confirmDelete() {
 
 <template>
   <BasePageContent
+    fill
     :loading="pending && !analyses"
     :error="!analyses && !!error"
     :error-kind="fetchErrorKind(error)"
@@ -159,10 +160,11 @@ async function confirmDelete() {
       </UTooltip>
     </template>
 
-    <div v-if="analyses && analyses.length > 0">
+    <div v-if="analyses && analyses.length > 0" class="flex flex-col flex-1 min-h-0">
       <BaseDataTable
         v-model:filter-state="filterState"
-        :data="[...(analyses || [])]"
+        fill
+        :data="analyses"
         :columns="columns"
         :filters="filters"
         :sorts="sorts"

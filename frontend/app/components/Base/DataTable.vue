@@ -273,7 +273,7 @@ function toggleGroupSelection(group: GroupRowInfo) {
   const keys = new Set(group.keys)
   selected.value = groupSelectState(group) === true
     ? selected.value.filter(key => !keys.has(key))
-    : [...selected.value, ...group.keys.filter(key => !selected.value.includes(key))]
+    : [...new Set([...selected.value, ...group.keys])]
 }
 
 // UTable tracks selection as { [rowId]: true }
@@ -300,7 +300,10 @@ watch(filteredData, (rows) => {
 const visibleRows = computed(() => displayRows.value.filter(row => !isGroupRow(row)))
 defineExpose({ rows: visibleRows })
 
-const selectedRows = computed(() => filteredData.value.filter(row => selected.value.includes(row[props.rowKey])))
+const selectedRows = computed(() => {
+  const keys = new Set(selected.value)
+  return filteredData.value.filter(row => keys.has(row[props.rowKey]))
+})
 
 function renderValue(col: Column, value: any, row: any) {
   return col.formatter ? col.formatter(value, row) : value
