@@ -44,6 +44,7 @@ from core.model_params import (
     with_param,
 )
 from core.orchestrator import AGGREGATOR, AgentConfig, PipelineResult
+from core.output_format import response_format
 from core.steps import agent_id_of, mapping_source, split_step, step_label
 from dataset_utils import dataset_shape, validate_dataset_file
 from references import missing_ids
@@ -553,6 +554,7 @@ def create_execution_snapshot(
                     load_step_params(agent_config.params),
                 )
             ),
+            final_response_format=_response_format_of(prompt_version),
             final_input_mappings=agent_config.input_mappings,
             execution_order=agent_config.execution_order,
         )
@@ -566,6 +568,18 @@ def create_execution_snapshot(
         len(agent_configs),
     )
     return execution
+
+
+def _response_format_of(prompt_version: PromptVersion) -> str | None:
+    """What a step's prompt asks its model to answer with, as JSON (None: text)."""
+    sent = response_format(
+        prompt_version.output_format,
+        json.loads(prompt_version.output_schema)
+        if prompt_version.output_schema
+        else None,
+        prompt_version.prompt.name if prompt_version.prompt else "output",
+    )
+    return None if sent is None else json.dumps(sent, ensure_ascii=False)
 
 
 def build_agent_configs_from_snapshot(
@@ -614,6 +628,9 @@ def build_agent_configs_from_snapshot(
                 temperature=snapshot.final_temperature,
                 max_tokens=snapshot.final_max_tokens,
                 params=json.loads(snapshot.final_params) if snapshot.final_params else {},
+                response_format=json.loads(snapshot.final_response_format)
+                if snapshot.final_response_format
+                else None,
                 execution_order=snapshot.execution_order,
                 input_mappings=input_mappings,
                 agent_id=snapshot.agent_id,
@@ -790,6 +807,9 @@ def _build_config_snapshot(
                 "temperature": s.final_temperature,
                 "max_tokens": s.final_max_tokens,
                 "params": json.loads(s.final_params) if s.final_params else {},
+                "response_format": json.loads(s.final_response_format)
+                if s.final_response_format
+                else None,
                 "execution_order": s.execution_order,
                 "input_mappings": json.loads(s.final_input_mappings)
                 if s.final_input_mappings

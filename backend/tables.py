@@ -44,6 +44,7 @@ EXPERIMENT_STATUSES = (
 )
 EXECUTION_STATUSES = ("running", "completed", "failed", "cancelled", "interrupted")
 AGENT_KINDS = ("llm", "aggregator")
+OUTPUT_FORMATS = ("text", "json", "schema")
 SAMPLING_TYPES = ("all", "random", "range")
 TAGGED_KINDS = ("prompt", "analysis", "agent", "study")
 STUDY_STATUSES = ("active", "concluded", "archived")
@@ -169,12 +170,23 @@ class PromptVersion(Authored, table=True):
     variables: str | None = Field(  # JSON of variable definitions
         default=None, sa_type=JsonText
     )
+    # What the model answers with: "text", "json" (any object) or "schema" (the
+    # JSON Schema below, enforced; see core.output_format)
+    output_format: str = Field(default="text")
+    output_schema: str | None = Field(default=None, sa_type=JsonText)
 
     # Metadata
     is_active: bool = Field(default=True)
     is_default: bool = Field(default=False)  # Default version for this prompt
     notes: str | None = None  # Version notes/changelog
     created_at: datetime = now_field()
+
+    __table_args__ = (
+        CheckConstraint(
+            _one_of("output_format", OUTPUT_FORMATS),
+            name="ck_promptversion_output_format",
+        ),
+    )
 
     # Relationships
     prompt: Prompt | None = Relationship(back_populates="versions")
@@ -461,6 +473,8 @@ class AgentExecutionSnapshot(WorkspaceOwned, table=True):
     # Custom parameters sent to the provider, as a JSON object {name: value};
     # empty on snapshots made before models had them
     final_params: str | None = Field(default=None, sa_type=JsonText)
+    # The response_format sent with the prompt (None: text), which the answer is checked against
+    final_response_format: str | None = Field(default=None, sa_type=JsonText)
 
     # Per-agent input mappings snapshot
     final_input_mappings: str | None = Field(

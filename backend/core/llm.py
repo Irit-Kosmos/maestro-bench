@@ -31,6 +31,7 @@ import os
 import random
 import time
 from dataclasses import dataclass
+from typing import Any
 
 import litellm
 from pydantic import JsonValue
@@ -154,6 +155,7 @@ async def call_llm(
     api_key: str | None = None,
     key_id: str = "instance",
     params: dict[str, JsonValue] | None = None,
+    response_format: dict[str, Any] | None = None,
 ) -> LLMResponse:
     """
     Call an LLM via LiteLLM.
@@ -170,6 +172,8 @@ async def call_llm(
         key_id: Which rate limit the call counts against (see _get_rate_limiter)
         params: The model's custom parameters (see core.model_params), sent as
             they are; max_tokens, when given, wins over theirs
+        response_format: What the prompt answers with (see core.output_format);
+            None lets the model answer with text
 
     Returns:
         LLMResponse with content, usage metrics, and cost
@@ -190,6 +194,8 @@ async def call_llm(
         kwargs["temperature"] = temperature
     if max_tokens is not None:
         kwargs["max_tokens"] = max_tokens
+    if response_format is not None:
+        kwargs["response_format"] = response_format
     # Mistral treats a temperature of 0 as greedy sampling and refuses it unless
     # top_p is 1, while some of its models default to less. Only for Mistral:
     # recent Anthropic models refuse a temperature and a top_p together.

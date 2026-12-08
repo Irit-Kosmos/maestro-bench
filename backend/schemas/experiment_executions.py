@@ -72,6 +72,8 @@ class AgentExecutionSnapshotResponse(BaseModel):
     # Custom parameters sent to the provider; None on snapshots made before
     # models had them
     final_params: dict[str, JsonValue] | None = None
+    # What the prompt asked the model to answer with (None: text)
+    final_response_format: dict[str, JsonValue] | None = None
     execution_order: int
     created_at: datetime
 

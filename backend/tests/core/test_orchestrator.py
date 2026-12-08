@@ -319,3 +319,52 @@ def test_an_aggregator_reads_the_step_it_is_mapped_to(llm):
     ).to_dict()
 
     assert result["agents"][2]["output"] == {"gap": 2}
+
+
+class TestResponseFormat:
+    SCHEMA = {
+        "type": "json_schema",
+        "json_schema": {
+            "name": "Judge",
+            "strict": True,
+            "schema": {
+                "type": "object",
+                "properties": {"score": {"type": "integer"}},
+                "required": ["score"],
+                "additionalProperties": False,
+            },
+        },
+    }
+
+    @pytest.fixture
+    def sent(self, monkeypatch):
+        sent: dict = {}
+
+        async def fake_call_llm(model, provider, messages, temperature, max_tokens, **kw):
+            sent.update(kw)
+            return LLMResponse(content=sent["answer"], tokens_in=10, cost_usd=0.01)
+
+        monkeypatch.setattr(orchestrator, "call_llm", fake_call_llm)
+        return sent
+
+    def test_is_sent_with_the_prompt(self, sent):
+        sent["answer"] = '{"score": 4}'
+
+        result = run([judge(1, "Judge", 1, response_format=self.SCHEMA)])
+
+        assert sent["response_format"] == self.SCHEMA
+        assert result.error is None
+        assert result.to_dict()["final_output"] == {"score": 4}
+
+    def test_an_answer_that_does_not_follow_it_fails_the_row_and_is_kept(self, sent):
+        sent["answer"] = '{"score": "four"}'
+
+        result = run([judge(1, "Judge", 1, response_format=self.SCHEMA)])
+
+        trace = result.to_dict()["agents"][0]
+        assert result.error == (
+            "Agent 'Judge' failed: The answer does not follow the schema at score: "
+            "must be of type integer"
+        )
+        assert trace["output"] == {"score": "four"}
+        assert trace["cost_usd"] == 0.01

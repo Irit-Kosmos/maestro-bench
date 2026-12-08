@@ -27,8 +27,15 @@ import json
 from datetime import datetime
 from typing import Annotated, Any
 
-from pydantic import AfterValidator, BaseModel, ConfigDict
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    field_validator,
+    model_validator,
+)
 
+from core.output_format import OutputFormat, checked_output
 from schemas.people import PersonResponse
 from schemas.tags import TagResponse
 
@@ -80,6 +87,14 @@ class PromptVersionCreate(BaseModel):
     is_active: bool = True
     is_default: bool = False
     notes: str | None = None
+    output_format: OutputFormat = "text"
+    # A JSON Schema of an object; only kept with the "schema" format
+    output_schema: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def _check_output(self) -> PromptVersionCreate:
+        self.output_schema = checked_output(self.output_format, self.output_schema)
+        return self
 
 
 class PromptVersionUpdate(BaseModel):
@@ -90,6 +105,9 @@ class PromptVersionUpdate(BaseModel):
     is_active: bool | None = None
     is_default: bool | None = None
     notes: str | None = None
+    # Checked with the version's other one when only one of them is sent
+    output_format: OutputFormat | None = None
+    output_schema: dict[str, Any] | None = None
 
 
 class PromptResponse(BaseModel):
@@ -121,10 +139,18 @@ class PromptVersionResponse(BaseModel):
     is_active: bool
     is_default: bool
     notes: str | None
+    output_format: OutputFormat
+    output_schema: dict[str, Any] | None
     created_at: datetime
     # None when nobody is known to have made it (made before authors were kept, or the account is gone)
     author: PersonResponse | None = None
     prompt: PromptResponse | None = None
+
+    @field_validator("output_schema", mode="before")
+    @classmethod
+    def _parse_schema(cls, value: Any) -> Any:
+        """Stored as JSON text (see tables.JsonText)."""
+        return json.loads(value) if isinstance(value, str) else value
 
 
 # Rebuild for forward references
