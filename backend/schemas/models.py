@@ -23,17 +23,20 @@ Request and response models for models API
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from pydantic import BaseModel
+
+from core.model_params import ModelParam, ModelParams
 
 
 class ModelCreate(BaseModel):
     name: str
     provider: str
     description: str | None = None
-    max_tokens: int | None = None
     supports_temperature: bool = True
     default_temperature: float | None = None
-    default_max_tokens: int | None = None
+    params: ModelParams = []
     is_active: bool = True
 
 
@@ -41,11 +44,20 @@ class ModelUpdate(BaseModel):
     name: str | None = None
     provider: str | None = None
     description: str | None = None
-    max_tokens: int | None = None
     supports_temperature: bool | None = None
     default_temperature: float | None = None
-    default_max_tokens: int | None = None
+    # Left out: the parameters stay as they are. Sent: they become exactly these.
+    params: ModelParams | None = None
     is_active: bool | None = None
 
 
-
+class ModelResponse(BaseModel):
+    id: int
+    name: str
+    provider: str
+    description: str | None
+    supports_temperature: bool
+    default_temperature: float | None
+    params: list[ModelParam]
+    is_active: bool
+    created_at: datetime

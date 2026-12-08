@@ -33,6 +33,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from pydantic import JsonValue
+
 from core.formula import FormulaError, coerce_input, evaluate_outputs, free_variables
 from core.json_output import (
     MISSING,
@@ -60,6 +62,8 @@ class AgentConfig:
     # None: the model takes no temperature, none is sent
     temperature: float | None = 0.0
     max_tokens: int | None = None
+    # Custom parameters sent to the provider as they are (see core.model_params)
+    params: dict[str, JsonValue] = field(default_factory=dict)
     execution_order: int = 1
     input_mappings: list[dict] | None = None
     agent_id: int | None = None
@@ -389,6 +393,7 @@ async def _execute_agent(agent: AgentConfig, context: dict) -> AgentTrace:
             messages=messages,
             temperature=agent.temperature,
             max_tokens=agent.max_tokens,
+            params=agent.params,
             api_key=agent.api_key,
             key_id=agent.key_id,
         )

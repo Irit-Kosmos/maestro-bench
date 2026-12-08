@@ -26,6 +26,7 @@ from sqlmodel import Session, col, select
 
 import async_jobs
 from batch_utils import parse_point
+from core.model_params import load_step_params
 from db import SessionDep
 from execution_stats import latest_figures
 from experiment_utils import ExperimentConfigError, add_experiment, check_column_map
@@ -168,6 +169,7 @@ def _experiment_response(
                 model_id=config.model_id,
                 temperature=config.temperature,
                 max_tokens=config.max_tokens,
+                params=load_step_params(config.params),
                 execution_order=config.execution_order,
                 is_active=config.is_active,
                 input_mappings=json.loads(config.input_mappings)

@@ -83,6 +83,7 @@ def _snapshot_responses(
                 final_formulas=s.final_formulas,
                 final_temperature=s.final_temperature,
                 final_max_tokens=s.final_max_tokens,
+                final_params=json.loads(s.final_params) if s.final_params else None,
                 execution_order=s.execution_order,
                 created_at=s.created_at,
             )

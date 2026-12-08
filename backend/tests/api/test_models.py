@@ -66,3 +66,58 @@ class TestTemperature:
         ).json()
 
         assert updated["default_temperature"] is None
+
+
+class TestParams:
+    def test_are_kept_with_their_type(self, client):
+        params = [
+            {"name": "reasoning_effort", "type": "string", "value": "high"},
+            {"name": "thinking", "type": "json", "value": {"type": "adaptive"}},
+        ]
+
+        model = create(client, params=params)
+
+        assert model["params"] == params
+        assert client.get(f"/models/{model['id']}").json()["params"] == params
+
+    def test_none_by_default(self, client):
+        assert create(client)["params"] == []
+
+    def test_an_edit_replaces_them_all(self, client):
+        model = create(
+            client, params=[{"name": "top_k", "type": "integer", "value": 5}]
+        )
+
+        updated = client.put(
+            f"/models/{model['id']}",
+            json={"params": [{"name": "seed", "type": "integer", "value": 7}]},
+        ).json()
+
+        assert updated["params"] == [{"name": "seed", "type": "integer", "value": 7}]
+
+    def test_an_edit_without_them_keeps_them(self, client):
+        params = [{"name": "top_k", "type": "integer", "value": 5}]
+        model = create(client, params=params)
+
+        updated = client.put(f"/models/{model['id']}", json={"name": "renamed"}).json()
+
+        assert updated["params"] == params
+
+    @pytest.mark.parametrize(
+        "params",
+        [
+            [{"name": "top_k", "type": "integer", "value": "five"}],
+            [{"name": "temperature", "type": "number", "value": 0.2}],
+            [{"name": "api_base", "type": "string", "value": "https://x.example"}],
+            [
+                {"name": "seed", "type": "integer", "value": 1},
+                {"name": "seed", "type": "integer", "value": 2},
+            ],
+        ],
+    )
+    def test_invalid_ones_are_refused(self, client, params):
+        response = client.post(
+            "/models", json={"name": "m", "provider": "openai", "params": params}
+        )
+
+        assert response.status_code == 422

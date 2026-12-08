@@ -133,13 +133,14 @@ class Model(Authored, table=True):
     name: str = Field(index=True)  # e.g., "gpt-4", "claude-3-opus", "mistral-large"
     provider: str  # e.g., "openai", "anthropic", "mistral"
     description: str | None = None
-    max_tokens: int | None = None  # Model's context limit
 
     # Default model parameters (can be overridden in experiments)
     # Some models take no temperature: none is ever sent to their provider
     supports_temperature: bool = Field(default=True)
     default_temperature: float | None = None
-    default_max_tokens: int | None = None
+    # Anything else sent to the provider (max_tokens, reasoning_effort…), as a
+    # JSON list of {name, type, value} (see core.model_params)
+    params: str = Field(default="[]", sa_type=JsonText)
 
     is_active: bool = Field(default=True)
     created_at: datetime = now_field()
@@ -340,6 +341,10 @@ class ExperimentAgentConfig(WorkspaceOwned, table=True):
     # Optional overrides for model parameters
     temperature: float | None = None
     max_tokens: int | None = None
+    # The step's own custom parameters: other values than its model's, ones its
+    # model has not, or ones not to send, as a JSON list of {name, type, value,
+    # sent} (see core.model_params)
+    params: str | None = Field(default=None, sa_type=JsonText)
 
     # Execution settings
     execution_order: int = Field(default=1)
@@ -453,6 +458,9 @@ class AgentExecutionSnapshot(WorkspaceOwned, table=True):
     final_variables: str | None = Field(default=None, sa_type=JsonText)
     final_temperature: float | None = None
     final_max_tokens: int | None = None
+    # Custom parameters sent to the provider, as a JSON object {name: value};
+    # empty on snapshots made before models had them
+    final_params: str | None = Field(default=None, sa_type=JsonText)
 
     # Per-agent input mappings snapshot
     final_input_mappings: str | None = Field(
