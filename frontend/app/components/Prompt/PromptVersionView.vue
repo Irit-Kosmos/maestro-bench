@@ -190,6 +190,12 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
 
       <PromptVariablesDisplay v-if="variables.length" :variables="version.variables" />
 
+      <PromptOutputDisplay
+        v-if="version.output_format !== 'text'"
+        :format="version.output_format"
+        :schema="version.output_schema"
+      />
+
       <PromptContentDisplay
         v-if="version.notes"
         label="Notes"

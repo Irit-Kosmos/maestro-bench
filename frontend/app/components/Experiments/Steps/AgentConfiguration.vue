@@ -62,6 +62,7 @@ const { items } = pipeline
 // Output paths and previews follow the prompt version each step runs with here
 provide(AGENT_PROMPT_VERSIONS, computed(() => Object.fromEntries(Object.entries(configurations.value)
   .map(([key, config]) => [key, config?.prompt_version_id]))))
+provide(PROMPT_VERSION_LIST, promptVersions)
 
 const view = ref<'list' | 'graph'>('list')
 const flowViewRef = ref<{

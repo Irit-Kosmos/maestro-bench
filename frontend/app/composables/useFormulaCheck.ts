@@ -18,7 +18,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { InjectionKey } from 'vue'
-import type { AgentInputMapping, FormulaOutput } from '~/types'
+import type { AgentInputMapping, FormulaOutput, PromptVersion } from '~/types'
 import { watchDebounced } from '@vueuse/core'
 
 export interface FormulaCheck {
@@ -31,6 +31,8 @@ export interface FormulaCheck {
 
 /** Prompt version each step of the experiment uses, by step key: provided by the agents step */
 export const AGENT_PROMPT_VERSIONS: InjectionKey<Ref<Record<string, number | undefined>>> = Symbol('agentPromptVersions')
+/** The prompt versions those ids point to, for what each one answers with (its output schema) */
+export const PROMPT_VERSION_LIST: InjectionKey<Ref<readonly PromptVersion[]>> = Symbol('promptVersionList')
 
 export interface AggregatorPreview {
   execution_id: number | null

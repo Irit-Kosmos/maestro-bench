@@ -74,6 +74,9 @@ export interface Prompt {
   versions?: PromptVersion[]
 }
 
+/** What a prompt version's model answers with: free text, any JSON object, or JSON following a schema */
+export type OutputFormat = 'text' | 'json' | 'schema'
+
 export interface PromptVersion {
   id: number
   prompt_id: number
@@ -84,6 +87,9 @@ export interface PromptVersion {
   is_active: boolean
   is_default: boolean
   notes: string | null
+  output_format: OutputFormat
+  /** The JSON Schema of the answer, as written (the server makes it strict when it sends it); only with "schema" */
+  output_schema: JsonObject | null
   created_at: string
   /** Who made it; null when nobody is known to have (made before authors were kept, or the account is gone) */
   author?: Person | null
@@ -268,6 +274,8 @@ export interface AgentExecutionSnapshot {
   final_max_tokens?: number
   /** Custom parameters sent to the provider; null on snapshots made before models had them */
   final_params?: Record<string, JsonValue> | null
+  /** What the prompt asked the model to answer with; null: text */
+  final_response_format?: JsonObject | null
   execution_order: number
   created_at: string
 }

@@ -20,6 +20,8 @@
 -->
 
 <script setup lang="ts">
+import type { OutputFormat } from '~/types'
+
 export interface PromptVersionFormValues {
   version: string
   system_prompt: string
@@ -28,6 +30,9 @@ export interface PromptVersionFormValues {
   notes: string
   is_active: boolean
   is_default: boolean
+  output_format: OutputFormat
+  /** The answer's JSON Schema, as JSON text; only sent with the "schema" format */
+  output_schema: string
 }
 
 // Writes a version in place of reading it: the same pane, so editing never leaves the page.
@@ -45,7 +50,10 @@ const emit = defineEmits<{
 
 const form = defineModel<PromptVersionFormValues>({ required: true })
 
-const valid = computed(() => form.value.version.trim().length > 0)
+// What keeps the output's schema from being saved, as the editor tells it
+const outputIssue = ref<string | null>(null)
+
+const valid = computed(() => form.value.version.trim().length > 0 && outputIssue.value === null)
 
 const texts = computed(() => [form.value.system_prompt, form.value.user_prompt])
 
@@ -198,6 +206,12 @@ const toggle = 'flex h-8 items-center justify-between gap-3 rounded-md border bo
           />
         </p>
       </UFormField>
+
+      <PromptOutputField
+        v-model:format="form.output_format"
+        v-model:schema="form.output_schema"
+        @issue="(issue: string | null) => (outputIssue = issue)"
+      />
 
       <UFormField label="Notes">
         <UTextarea

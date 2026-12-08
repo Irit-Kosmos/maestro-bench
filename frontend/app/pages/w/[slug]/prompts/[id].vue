@@ -21,7 +21,7 @@
 
 <script setup lang="ts">
 import type { PromptVersionFormValues } from '~/components/Prompt/PromptVersionForm.vue'
-import type { Prompt, PromptVersion } from '~/types'
+import type { JsonObject, Prompt, PromptVersion } from '~/types'
 
 // Route params
 const route = useRoute()
@@ -118,7 +118,7 @@ const mode = ref<'view' | 'edit' | 'create'>('view')
 const saving = ref(false)
 
 function emptyForm(): PromptVersionFormValues {
-  return { version: '', system_prompt: '', user_prompt: '', variables: [], notes: '', is_active: true, is_default: false }
+  return { version: '', system_prompt: '', user_prompt: '', variables: [], notes: '', is_active: true, is_default: false, output_format: 'text', output_schema: '' }
 }
 
 function formFrom(version: PromptVersion): PromptVersionFormValues {
@@ -130,6 +130,8 @@ function formFrom(version: PromptVersion): PromptVersionFormValues {
     notes: version.notes || '',
     is_active: version.is_active,
     is_default: version.is_default,
+    output_format: version.output_format,
+    output_schema: version.output_schema ? formatSchema(version.output_schema) : '',
   }
 }
 
@@ -202,6 +204,9 @@ function payloadFrom(values: PromptVersionFormValues) {
     notes: values.notes.trim() || null,
     is_active: values.is_active,
     is_default: values.is_default,
+    output_format: values.output_format,
+    // Checked by the form before it saves
+    output_schema: values.output_format === 'schema' ? JSON.parse(values.output_schema) as JsonObject : null,
   }
 }
 
