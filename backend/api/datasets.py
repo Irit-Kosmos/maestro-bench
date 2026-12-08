@@ -24,6 +24,7 @@ import json
 import logging
 import secrets
 from collections.abc import Sequence
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -74,8 +75,24 @@ _AGREEMENT_MAX_COLUMNS = 10
 def _read_dataset_metadata(file_path: Path, include_sample: bool = False) -> dict[str, Any]:
     """
     Read headers, row count, and optionally sample rows from a dataset file.
-    Uses streaming / partial reads to avoid loading the full file into memory.
+
+    Counting the rows means reading the whole file, which the dataset pages ask for
+    on every visit: what was read is kept while the file stays the same on disk.
     """
+    stat = file_path.stat()
+    meta = _file_metadata(str(file_path), stat.st_mtime_ns, stat.st_size)
+    # A copy, so that what a caller changes never reaches the cache
+    return {
+        **meta,
+        "headers": list(meta["headers"]),
+        "sample_data": list(meta["sample_data"]) if include_sample else None,
+    }
+
+
+@lru_cache(maxsize=64)
+def _file_metadata(path: str, mtime_ns: int, size: int) -> dict[str, Any]:
+    """Headers, row count and first rows of a file; keyed by what tells a rewrite apart."""
+    file_path = Path(path)
     ext = file_path.suffix.lower()
 
     if ext == ".csv":
@@ -90,7 +107,7 @@ def _read_dataset_metadata(file_path: Path, include_sample: bool = False) -> dic
                 if not record:
                     continue
                 total_rows += 1
-                if include_sample and len(sample_data) < _PREVIEW_ROWS:
+                if len(sample_data) < _PREVIEW_ROWS:
                     record = record[: len(headers)]
                     record += [""] * (len(headers) - len(record))
                     sample_data.append(dict(zip(headers, record, strict=True)))
@@ -100,7 +117,7 @@ def _read_dataset_metadata(file_path: Path, include_sample: bool = False) -> dic
             "headers": headers,
             "total_rows": total_rows,
             "total_columns": len(headers),
-            "sample_data": sample_data if include_sample else None,
+            "sample_data": sample_data,
         }
 
     if ext == ".json":
@@ -110,15 +127,15 @@ def _read_dataset_metadata(file_path: Path, include_sample: bool = False) -> dic
         if isinstance(data, list):
             headers = list(dict.fromkeys(key for row in data if isinstance(row, dict) for key in row))
             total_rows = len(data)
-            sample_data = data[:_PREVIEW_ROWS] if include_sample else None
+            sample_data = data[:_PREVIEW_ROWS]
         elif isinstance(data, dict):
             headers = list(data.keys())
             total_rows = 1
-            sample_data = [data] if include_sample else None
+            sample_data = [data]
         else:
             headers = []
             total_rows = 0
-            sample_data = [] if include_sample else None
+            sample_data = []
 
         return {
             "file_type": "json",
