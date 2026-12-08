@@ -101,3 +101,22 @@ export function scopeApiPath(request: string, pagePath: string): string | null {
   const slug = workspaceOfPath(pagePath)
   return slug ? `/workspaces/${slug}${request}` : null
 }
+
+/**
+ * Where a link of the app leads from the page at `pagePath`: `/experiments/3` in a workspace is
+ * `/w/<slug>/experiments/3`, behind a public link `/s/<token>/experiments/3` when the link opens such a page.
+ * Paths already placed, and those outside any workspace (`/login`, `/w`, `/join/...`), are left alone, as is
+ * anything the auth middleware has to decide.
+ */
+export function scopedPath(target: string, pagePath: string): string {
+  if (!target.startsWith('/') || /^\/(?:w|s|login|join)(?:[/?#]|$)/.test(target))
+    return target
+  const token = shareOfPath(pagePath)
+  if (token)
+    return isSharedPagePath(target) ? inShare(token, target) : target
+  const slug = workspaceOfPath(pagePath)
+  if (!slug)
+    return target
+  // The dashboard is `/w/<slug>`, with what follows `/` kept
+  return /^\/(?:[?#]|$)/.test(target) ? `/w/${slug}${target.slice(1)}` : inWorkspace(slug, target)
+}
