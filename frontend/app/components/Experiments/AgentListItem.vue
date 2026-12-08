@@ -98,6 +98,7 @@ const issueSummary = computed(() => props.issues.length === 1 ? props.issues[0] 
       />
       <ExperimentsAgentSettings
         v-else
+        :step-key="item.key"
         :config="item.config"
         :models="models"
         :prompt-versions="promptVersions"
@@ -173,6 +174,7 @@ const issueSummary = computed(() => props.issues.length === 1 ? props.issues[0] 
           />
           <ExperimentsAgentSettings
             v-else
+            :step-key="item.key"
             :config="item.config"
             :models="models"
             :prompt-versions="promptVersions"

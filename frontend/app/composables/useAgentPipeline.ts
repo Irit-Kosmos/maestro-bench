@@ -314,6 +314,8 @@ export function useAgentPipeline(options: {
     const unmapped = variablesOf(key).filter(v => !mapped.has(v))
     if (unmapped.length > 0)
       issues.push(unmapped.length === 1 ? `Map variable ${unmapped[0]}` : `Map ${unmapped.length} variables`)
+    if (stepParamsInvalid(key))
+      issues.push('Fix a model parameter')
     return issues
   }
 

@@ -26,6 +26,8 @@ import type { ParamDraft } from '~/utils/modelParams'
 // The custom parameters a step sends: each of its model's, kept, given another value or not sent,
 // then any of its own. Values stay as typed until they are valid; only valid ones reach the step's setup.
 const props = defineProps<{
+  /** The step these are, so a value typed but not valid keeps it from being ready */
+  stepKey?: string
   /** The step's model's own parameters */
   modelParams: readonly ModelParam[]
   compact?: boolean
@@ -120,6 +122,11 @@ function toggleSent(param: ModelParam) {
   const override = overrides.value[param.name]
   overrides.value[param.name] = { sent: !(override?.sent ?? true), text: '' }
 }
+
+// Invalid values are left out of the step's setup until fixed: the step is not ready meanwhile
+const invalid = computed(() => props.modelParams.some(p => overrideError(p) !== null)
+  || paramDraftErrors(extras.value, modelNames.value).some(e => e.name || e.value))
+useStepParamsCheck(() => props.stepKey, invalid)
 
 const changedCount = computed(() => props.modelParams.filter(isChanged).length + validDraftParams(extras.value, modelNames.value).length)
 const summary = computed(() => {

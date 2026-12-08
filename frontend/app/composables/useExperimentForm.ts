@@ -116,7 +116,7 @@ export function useExperimentForm(
       const config = agentConfigurations.value[key]
       if (isAggregator(key))
         return aggregatorIssues(config).length === 0 && !formulaErrorsOf(config?.formulas)?.errors.some(Boolean)
-      if (!config?.prompt_version_id || !config.model_id)
+      if (!config?.prompt_version_id || !config.model_id || stepParamsInvalid(key))
         return false
 
       const inputMappings = config.input_mappings || []

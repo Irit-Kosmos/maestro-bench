@@ -26,6 +26,8 @@ import type { AgentConfiguration, AgentInputMapping, Model, PromptVersion, StepP
 // The settings of one agent in an experiment: prompt, model, sampling and where each prompt variable gets its value.
 // Shared by the list rows and the graph's side panel so both edit the same thing the same way.
 const props = defineProps<{
+  /** The step being set up */
+  stepKey?: string
   config: AgentConfiguration | undefined
   models: readonly Model[]
   promptVersions: readonly PromptVersion[]
@@ -148,6 +150,7 @@ const highlighted = ref<string | null>(null)
 
     <ExperimentsStepParams
       v-if="selectedModel"
+      :step-key="stepKey"
       :model-value="config?.params ?? []"
       :model-params="selectedModel.params"
       :compact="compact"

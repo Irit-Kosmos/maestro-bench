@@ -279,6 +279,7 @@ defineExpose({
             <ExperimentsAgentConfigPanel
               :agent="selectedAgent"
               :label="selectedNode?.label"
+              :step-key="selectedNode?.key"
               :config="selectedConfig"
               :models="models || []"
               :all-prompt-versions="allPromptVersions || []"
