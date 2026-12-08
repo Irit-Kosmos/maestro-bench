@@ -1071,3 +1071,124 @@ class TestDatasetAxis:
         assert snapshot["file_path"] == "other.csv"
         assert snapshot["column_map"] == {"text": "content"}
         assert snapshot["dataset_axis_batch_id"] == body["id"]
+
+
+class TestParams:
+    """Custom parameters of a step's model, changed by the step or varied by a batch."""
+
+    @pytest.fixture(autouse=True)
+    def model_params(self, engine, world):
+        with scoped(engine) as s:
+            model = s.get(Model, world["models"][0])
+            model.params = json.dumps(
+                [
+                    {"name": "reasoning_effort", "type": "string", "value": "low"},
+                    {"name": "max_tokens", "type": "integer", "value": 900},
+                ]
+            )
+            s.add(model)
+            s.commit()
+
+    @staticmethod
+    def axis(world, values, param="reasoning_effort"):
+        return {
+            "agent_id": world["agent"],
+            "field": "param",
+            "param": param,
+            "values": values,
+        }
+
+    @staticmethod
+    def sent(engine, experiment_id):
+        with scoped(engine) as s:
+            snapshot = create_execution_snapshot(experiment_id, s)
+            return [json.loads(a.final_params) for a in snapshot.agent_snapshots]
+
+    def test_each_experiment_sends_its_value(self, client, world, engine):
+        body = client.post(
+            "/batches", json=payload(world, [self.axis(world, ["low", "high"])])
+        ).json()
+
+        assert [e["name"] for e in body["experiments"]] == [
+            "Compare · reasoning_effort=low",
+            "Compare · reasoning_effort=high",
+        ]
+        assert body["variations"][0]["param"] == "reasoning_effort"
+        assert body["experiments"][1]["coordinates"] == [
+            {
+                "step_key": str(world["agent"]),
+                "agent_id": world["agent"],
+                "field": "param",
+                "param": "reasoning_effort",
+                "value": "high",
+                "label": "reasoning_effort=high",
+            }
+        ]
+        assert self.sent(engine, body["experiments"][1]["id"]) == [
+            {"reasoning_effort": "high", "max_tokens": 900}
+        ]
+
+    def test_the_step_s_own_parameters_are_kept(self, client, world, engine):
+        step_params = [
+            {"name": "top_k", "type": "integer", "value": 4},
+            {"name": "max_tokens", "type": "json", "value": None, "sent": False},
+        ]
+        body = client.post(
+            "/batches",
+            json=payload(world, [self.axis(world, [True], param="echo")], params=step_params),
+        ).json()
+
+        assert self.sent(engine, body["experiments"][0]["id"]) == [
+            {"reasoning_effort": "low", "top_k": 4, "echo": True}
+        ]
+
+    def test_two_parameters_of_a_step_make_a_grid(self, client, world):
+        variations = [
+            self.axis(world, ["low", "high"]),
+            self.axis(world, [{"type": "adaptive"}, {"type": "disabled"}], param="thinking"),
+        ]
+        body = client.post("/batches", json=payload(world, variations)).json()
+
+        assert [e["name"] for e in body["experiments"]][-1] == (
+            'Compare · reasoning_effort=high · thinking={"type": "disabled"}'
+        )
+
+    def test_the_step_s_max_tokens_is_recorded_alone(self, client, world, engine):
+        body = client.post(
+            "/batches",
+            json=payload(world, [self.axis(world, ["high"])], max_tokens=300),
+        ).json()
+
+        with scoped(engine) as s:
+            snapshot = create_execution_snapshot(body["experiments"][0]["id"], s)
+            assert [a.final_max_tokens for a in snapshot.agent_snapshots] == [300]
+
+    @pytest.mark.parametrize(
+        ("variation", "detail"),
+        [
+            ({"field": "param", "values": ["x"]}, "param"),
+            ({"field": "param", "param": "api_key", "values": ["x"]}, "cannot be set"),
+            ({"field": "param", "param": "top_k", "values": [None]}, "needs a value"),
+        ],
+    )
+    def test_invalid_axes_are_refused(self, client, world, variation, detail):
+        response = client.post(
+            "/batches",
+            json=payload(world, [{"agent_id": world["agent"], **variation}]),
+        )
+
+        assert response.status_code == 422
+        assert detail in json.dumps(response.json()["detail"])
+
+    def test_invalid_step_parameters_are_refused(self, client, world):
+        response = client.post(
+            "/batches",
+            json=payload(
+                world,
+                [model_axis(world, 0, 1)],
+                params=[{"name": "top_k", "type": "integer", "value": "four"}],
+            ),
+        )
+
+        assert response.status_code == 422
+        assert "must be an integer" in response.json()["detail"]
