@@ -26,26 +26,32 @@ import type { RunState } from '~/types'
 defineOptions({ inheritAttrs: false })
 
 // Rows a running execution has processed: a bar and the count, with the failed ones named.
-// Nothing once the run is over, where the figures live with the run itself
-defineProps<{
+// Nothing once the run is over, where the figures live with the run itself.
+// Given an experiment rather than a run, it follows the run itself: each event then redraws this bar only,
+// not the list it sits in
+const props = defineProps<{
   run?: RunState | null
+  experimentId?: number
 }>()
+
+const { runOf } = useLiveRuns()
+const current = computed(() => props.run ?? (props.experimentId === undefined ? undefined : runOf(props.experimentId)))
 </script>
 
 <template>
   <!-- Collapses when the run ends, so the row it sits in doesn't lose its height in one jump -->
   <Transition name="reveal">
-    <div v-if="run?.status === 'running'" v-bind="$attrs" class="reveal">
+    <div v-if="current?.status === 'running'" v-bind="$attrs" class="reveal">
       <div class="flex items-center gap-2 text-xs text-muted tabular-nums">
         <UProgress
-          :model-value="run.rows_total ? run.rows_done : null"
-          :max="run.rows_total || 1"
+          :model-value="current.rows_total ? current.rows_done : null"
+          :max="current.rows_total || 1"
           size="xs"
           class="w-20"
           aria-label="Rows processed"
         />
-        <span>{{ run.rows_done }}<template v-if="run.rows_total"> / {{ run.rows_total }}</template></span>
-        <span v-if="run.rows_failed" class="text-error">{{ run.rows_failed }} failed</span>
+        <span>{{ current.rows_done }}<template v-if="current.rows_total"> / {{ current.rows_total }}</template></span>
+        <span v-if="current.rows_failed" class="text-error">{{ current.rows_failed }} failed</span>
       </div>
     </div>
   </Transition>

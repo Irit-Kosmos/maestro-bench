@@ -45,7 +45,6 @@ useSeoMeta({ title: () => batch.value?.name ?? 'Batch' })
 const isActive = computed(() => batch.value?.status === 'running' || batch.value?.status === 'pending')
 
 // The experiments run in the background: follow them until they are all done
-const { runOf } = useLiveRuns()
 useRefreshOnRunStatus(refresh)
 
 // One column per varied field, named after the step too when several steps are involved
@@ -393,7 +392,7 @@ async function handleDelete() {
                   <div class="flex items-center gap-3">
                     <UIStatusBadge :status="experiment.status" />
                     <UIStatusHistory :earlier="experiment.execution_statuses?.slice(1)" />
-                    <UIRunProgress :run="runOf(experiment.id)" />
+                    <UIRunProgress :experiment-id="experiment.id" />
                   </div>
                 </td>
                 <td class="px-4 py-2.5 text-end">
