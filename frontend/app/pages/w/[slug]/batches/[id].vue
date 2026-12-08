@@ -419,7 +419,7 @@ async function handleDelete() {
       </ExperimentsSection>
 
       <ExperimentsSection v-if="!isShared" id="notes" title="Notes" icon="i-ph-notepad-bold" description="What you notice and decide about this batch. Notes show up in the activity of every study that holds it.">
-        <NotesJournal kind="batch" :item-id="batch.id" />
+        <LazyNotesJournal kind="batch" :item-id="batch.id" />
       </ExperimentsSection>
     </div>
 

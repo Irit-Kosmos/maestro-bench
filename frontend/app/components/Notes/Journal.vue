@@ -44,6 +44,16 @@ const { fail } = useStandardToast()
 const writable = computed(() => canEdit.value && !props.readonly)
 
 const draft = ref('')
+// The editor is heavy (one ProseMirror each): the page shows a box that looks like it, and mounts the editor once
+// the pointer comes over it. The click then lands in an editor already in place: one created under the click
+// takes it as a selection of its empty line. From the keyboard, it opens with the cursor in it
+const composing = shallowRef(false)
+const focusOnOpen = shallowRef(false)
+
+function compose({ focus = false } = {}) {
+  focusOnOpen.value ||= focus
+  composing.value = true
+}
 const adding = ref(false)
 const filled = computed(() => draft.value.trim().length > 0)
 
@@ -79,9 +89,23 @@ function onKeydown(event: KeyboardEvent) {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div v-if="writable" class="rounded-lg border border-default bg-default focus-within:ring-2 focus-within:ring-inverted" @keydown="onKeydown">
+    <div
+      v-if="writable"
+      class="rounded-lg border border-default bg-default focus-within:ring-2 focus-within:ring-inverted"
+      @keydown="onKeydown"
+      @pointerenter="compose()"
+    >
       <div class="min-h-20 px-3 pt-2">
-        <NotesEditor v-model="draft" placeholder="Write a note… type / for blocks" />
+        <NotesEditor v-if="composing" v-model="draft" :autofocus="focusOnOpen ? 'end' : false" placeholder="Write a note… type / for blocks" />
+        <button
+          v-else
+          type="button"
+          class="flex min-h-18 w-full cursor-text items-start text-start text-sm leading-6 text-dimmed outline-none"
+          @mousedown.prevent="compose({ focus: true })"
+          @focus="compose({ focus: true })"
+        >
+          Write a note… type / for blocks
+        </button>
       </div>
       <div class="flex items-center justify-between gap-2 px-3 pb-2">
         <span class="text-xs text-muted">

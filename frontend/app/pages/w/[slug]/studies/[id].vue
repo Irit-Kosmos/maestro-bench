@@ -276,7 +276,7 @@ const stats = computed(() => study.value
             <StudiesDescription :study="study" @changed="reload" />
 
             <ExperimentsSection v-if="!isShared" id="notes" title="Notes" icon="i-ph-notepad-bold" description="What you notice and decide as results come in.">
-              <NotesJournal kind="study" :item-id="study.id" :readonly="archived" @changed="refreshTimeline" />
+              <LazyNotesJournal kind="study" :item-id="study.id" :readonly="archived" @changed="refreshTimeline" />
             </ExperimentsSection>
           </div>
 

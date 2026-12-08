@@ -48,6 +48,22 @@ const props = withDefaults(defineProps<{
 
 const model = defineModel<string>({ default: '' })
 
+// Focused here rather than through UEditor's `autofocus`: Tiptap creates the editor before its view is in the
+// page, and a selection placed then shows up as a highlighted empty line once the view is attached. So wait
+// for the view to be in the page, then put the cursor in it
+const root = useTemplateRef<{ editor?: Editor }>('root')
+if (props.autofocus) {
+  const stop = watch(() => root.value?.editor, (editor) => {
+    if (!editor)
+      return
+    stop()
+    nextTick(() => requestAnimationFrame(() => {
+      if (!editor.isDestroyed)
+        editor.commands.focus(props.autofocus === 'end' ? 'end' : 'start')
+    }))
+  })
+}
+
 // Tables are written as markdown tables, which have a header row and no merged cells: the editor offers no more
 const extensions = [TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: false } })]
 
@@ -150,12 +166,12 @@ const UI = computed(() => ({
 
 <template>
   <UEditor
+    ref="root"
     v-slot="{ editor }"
     v-model="model"
     content-type="markdown"
     :editable="editable"
     :placeholder="editable ? placeholder : undefined"
-    :autofocus="autofocus"
     :extensions="extensions"
     :editor-props="editable ? { attributes: { 'aria-label': label ?? placeholder ?? 'Text' } } : undefined"
     :handlers="handlers"
