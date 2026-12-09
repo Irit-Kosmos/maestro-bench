@@ -22,7 +22,7 @@
 <script setup lang="ts">
 import type { PromptVersion } from '~/types'
 
-// A prompt version, read-only: where it comes from, its variables, and the text as written.
+// A prompt version, read-only: where it comes from, its variables, the text as written and what it answers with.
 // Pointing at a variable picks it out in the text, the same way the mappings do in the agent panel.
 const props = defineProps<{
   promptVersionDetails: PromptVersion | null
@@ -128,6 +128,12 @@ watch(open, () => active.value = null)
             v-if="variables.length"
             v-model:active="active"
             :variables="promptVersionDetails.variables"
+          />
+
+          <PromptOutputDisplay
+            v-if="promptVersionDetails.output_format && promptVersionDetails.output_format !== 'text'"
+            :format="promptVersionDetails.output_format"
+            :schema="promptVersionDetails.output_schema"
           />
 
           <PromptContentDisplay

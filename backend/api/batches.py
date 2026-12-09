@@ -23,6 +23,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 
 from fastapi import APIRouter, HTTPException
+from pydantic import JsonValue
 from sqlmodel import Session, col, select
 
 import async_jobs
@@ -30,26 +31,35 @@ from batch_utils import (
     DATASET_AXIS,
     DATASET_FIELD,
     MAX_BATCH_EXPERIMENTS,
+    PARAM_FIELD,
     VariationError,
     batch_status,
     column_map_of,
     expand_variations,
+    format_param,
     format_temperature,
     is_base_point,
     is_dataset_axis,
     normalize_variations,
     parse_point,
+    point_field,
     prompt_variable_names,
     serialize_point,
     unmapped_variables,
     variant_label,
     variation_step,
 )
+from core.model_params import (
+    ParamsError,
+    check_step_params,
+    load_model_params,
+    resolve_params,
+)
 from core.orchestrator import AGGREGATOR
 from core.steps import agent_id_of, split_step, step_label
 from dataset_utils import dataset_shape, validate_dataset_file
 from db import SessionDep
-from execution_stats import latest_figures
+from execution_stats import ListedExecution, latest_figures, listed_executions
 from experiment_utils import (
     ExperimentConfigError,
     add_experiment,
@@ -57,7 +67,6 @@ from experiment_utils import (
     new_sampling_seed,
 )
 from loading import by_id, grouped_by, people
-from results_files import execution_row_count
 from schemas.batches import (
     BatchCancelResponse,
     BatchCreate,
@@ -77,7 +86,6 @@ from tables import (
     Batch,
     Dataset,
     Experiment,
-    ExperimentExecution,
     Model,
     Prompt,
     PromptVersion,
@@ -116,8 +124,12 @@ class _Labels:
         return self._rows[(table, row_id)]
 
 
-def _value_label(field: str, value: int | float | None, labels: _Labels) -> str:
-    """Human-readable name of a value of a varied field."""
+def _value_label(
+    field: str, value: JsonValue, labels: _Labels, *, param: str | None = None
+) -> str:
+    """Human-readable name of a value of a varied field (of a parameter: `param`)."""
+    if param is not None:
+        return format_param(param, value)
     if field == "temperature":
         return format_temperature(None if value is None else float(value))
     if field == DATASET_FIELD:
@@ -134,21 +146,20 @@ def _value_label(field: str, value: int | float | None, labels: _Labels) -> str:
     return f"{prompt_name} v{version.version}"
 
 
-def _point_label(
-    point: dict, step: str, field: str, labels: _Labels
-) -> str:
-    """Label of a point's value, knowing the point's other values.
+def _point_label(point: dict, variation: dict, labels: _Labels) -> str:
+    """Label of a point's value on an axis, knowing the point's other values.
 
     A temperature reads "no T" when the same step's model, varied with it,
     takes none: the run ignores it.
     """
-    fields = point[step]
-    value = fields[field]
+    field = variation["field"]
+    fields = point[variation_step(variation)]
+    value = fields[point_field(variation)]
     if field == "temperature" and fields.get("model_id") is not None:
         model = labels.get(Model, int(fields["model_id"]))
         if model is not None and not model.supports_temperature:
             return format_temperature(None, supported=False)
-    return _value_label(field, value, labels)
+    return _value_label(field, value, labels, param=variation.get("param"))
 
 
 def _agent_name(step: str, labels: _Labels) -> str:
@@ -165,17 +176,41 @@ def _agent_name(step: str, labels: _Labels) -> str:
 # ---------------------------------------------------------------------------
 
 
+# A parameter the base configuration does not send: no value of an axis is it
+_NOT_SENT = object()
+
+
+def _base_param_value(
+    config: dict, step: str, name: str, session: Session
+) -> JsonValue | object:
+    """What the base configuration sends for a parameter: the step's, else its model's."""
+    try:
+        step_params = check_step_params(config.get("params"))
+    except ParamsError:
+        step_params = []  # Refused when the experiments are added
+    agent = session.get(Agent, agent_id_of(step))
+    model_id = config.get("model_id") or (agent.default_model_id if agent else None)
+    model = session.get(Model, int(model_id)) if model_id else None
+    model_params = load_model_params(model.params) if model else []
+    return resolve_params(model_params, step_params).get(name, _NOT_SENT)
+
+
 def _base_values(
     data: BatchCreate, variations: list[dict], session: Session
-) -> dict[tuple[str, str], int | float | None]:
+) -> dict[tuple[str, str], JsonValue | object]:
     """The value each varied field has in the base configuration."""
-    values: dict[tuple[str, str], int | float | None] = {}
+    values: dict[tuple[str, str], JsonValue | object] = {}
     for variation in variations:
         step, field = variation_step(variation), variation["field"]
         if is_dataset_axis(variation):
             values[(step, field)] = data.config.dataset_id
             continue
         config = data.config.agent_configurations.get(step) or {}
+        if field == PARAM_FIELD:
+            values[(step, point_field(variation))] = _base_param_value(
+                config, step, variation["param"], session
+            )
+            continue
         value = config.get(field)
         if value is None and field != "temperature":
             agent = session.get(Agent, agent_id_of(step))
@@ -234,9 +269,9 @@ def _validate_batch(
     for variation in variations:
         if is_dataset_axis(variation):
             continue
-        varied.setdefault(variation_step(variation), {})[variation["field"]] = variation[
-            "values"
-        ]
+        varied.setdefault(variation_step(variation), {})[point_field(variation)] = (
+            variation["values"]
+        )
 
     # The base configuration: every active agent must end up with a prompt and a
     # model, otherwise the experiment would silently skip it
@@ -274,6 +309,10 @@ def _validate_batch(
         if not agent or not config or not config.get("is_active", True):
             fail(f"Step {step} is not an active step of the batch")
         assert agent is not None
+        if agent.kind == AGGREGATOR and any(
+            field.startswith(f"{PARAM_FIELD}:") for field in axes
+        ):
+            fail(f"Aggregator '{_agent_name(step, _Labels(session))}' has no model parameters")
 
         for model_id in axes.get("model_id", []):
             if not session.get(Model, int(model_id)):
@@ -421,12 +460,8 @@ def _build_batch_responses(
         col(Experiment.id),
     )
     experiments = [e for batch in batches for e in experiments_of[batch.id]]
-    executions_of = grouped_by(
-        session,
-        ExperimentExecution,
-        ExperimentExecution.experiment_id,
-        [e.id for e in experiments if e.id is not None],
-        col(ExperimentExecution.started_at).desc(),
+    executions_of = listed_executions(
+        session, [e.id for e in experiments if e.id is not None]
     )
 
     # The agents each experiment's latest execution ran, in order
@@ -525,7 +560,7 @@ def _batch_response(
     base: Experiment | None,
     author: PersonResponse | None,
     datasets: list[Dataset],
-    executions_of: dict[int, list[ExperimentExecution]],
+    executions_of: dict[int, list[ListedExecution]],
     agent_names_of: dict[int, list[str]],
 ) -> BatchResponse:
     variations = json.loads(batch.variations or "[]")
@@ -536,10 +571,11 @@ def _batch_response(
             agent_id=_axis_agent_id(v),
             agent_name=_agent_name(variation_step(v), labels),
             field=v["field"],
+            param=v.get("param"),
             values=[
                 VariationValueResponse(
                     value=value,
-                    label=_value_label(v["field"], value, labels),
+                    label=_value_label(v["field"], value, labels, param=v.get("param")),
                     column_map=column_map_of(v, int(value)) or None
                     if is_dataset_axis(v)
                     else None,
@@ -551,7 +587,7 @@ def _batch_response(
     ]
 
     experiment_responses = []
-    earlier_executions: list[ExperimentExecution] = []
+    earlier_executions: list[ListedExecution] = []
     for experiment in experiments:
         point = parse_point(experiment.variant)
         coordinates = [
@@ -559,11 +595,12 @@ def _batch_response(
                 step_key=variation_step(v),
                 agent_id=_axis_agent_id(v),
                 field=v["field"],
-                value=point[variation_step(v)][v["field"]],
-                label=_point_label(point, variation_step(v), v["field"], labels),
+                param=v.get("param"),
+                value=point[variation_step(v)][point_field(v)],
+                label=_point_label(point, v, labels),
             )
             for v in variations
-            if v["field"] in point.get(variation_step(v), {})
+            if point_field(v) in point.get(variation_step(v), {})
         ]
         executions = executions_of[experiment.id]
         execution = executions[0] if executions else None
@@ -586,7 +623,7 @@ def _batch_response(
                 last_completed_execution_id=last_completed.id if last_completed else None,
                 started_at=execution.started_at if execution else None,
                 completed_at=execution.completed_at if execution else None,
-                row_count=execution_row_count(execution) if execution else None,
+                row_count=execution.row_count if execution else None,
                 agent_names=agent_names,
                 **latest_figures(executions),
             )
@@ -689,7 +726,7 @@ def create_batch(
         parts = []
         for variation in variations:
             step = variation_step(variation)
-            label = _point_label(point, step, variation["field"], labels)
+            label = _point_label(point, variation, labels)
             parts.append(
                 f"{_agent_name(step, labels)}: {label}"
                 if multi_step and not is_dataset_axis(variation)

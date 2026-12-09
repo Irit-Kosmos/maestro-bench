@@ -27,6 +27,7 @@ from alembic.config import Config
 from sqlalchemy import text
 from sqlmodel import create_engine
 
+import workspace_files
 from db import _ALEMBIC_INI
 from tests.conftest import (
     _CONNECT_ARGS,
@@ -197,3 +198,50 @@ def test_a_link_used_before_links_became_reusable_stays_closed(migrated_connecti
         text("SELECT token_hash, uses, revoked_at IS NOT NULL FROM invitation")
     ).all()
     assert sorted(rows) == [("open", 0, False), ("used", 1, True)]
+
+
+def test_executions_get_the_row_count_of_their_results_file(migrated_connection, data_dir):
+    config = _config(migrated_connection)
+    command.upgrade(config, "0021")
+    migrated_connection.commit()
+    workspace_id = migrated_connection.execute(
+        text("SELECT id FROM workspace WHERE slug = 'default'")
+    ).scalar()
+    results = workspace_files.results_dir(workspace_id)
+    results.mkdir(parents=True)
+    (results / "summary.json").write_text(json.dumps({"summary": {"total_rows": 7}}))
+    (results / "rows.json").write_text(json.dumps({"rows": [{}, {}, {}]}))
+    (results / "broken.json").write_text("{not json")
+    for statement in (
+        "INSERT INTO dataset (name, created_at, workspace_id) VALUES ('d', now(), :w)",
+        "INSERT INTO experiment (name, dataset_id, status, created_at, workspace_id) "
+        "VALUES ('e', (SELECT id FROM dataset), 'completed', now(), :w)",
+    ):
+        migrated_connection.execute(text(statement), {"w": workspace_id})
+    for path in ("summary.json", "rows.json", "broken.json", "missing.json", None):
+        migrated_connection.execute(
+            text(
+                "INSERT INTO experimentexecution (experiment_id, started_at, status, "
+                "rows_done, rows_failed, dataset_snapshot, results_file_path, workspace_id) "
+                "VALUES ((SELECT id FROM experiment), now(), 'completed', 0, 0, '{}', "
+                ":path, :w)"
+            ),
+            {"path": path, "w": workspace_id},
+        )
+    migrated_connection.commit()
+
+    command.upgrade(config, "head")
+    migrated_connection.commit()
+
+    counts = dict(
+        migrated_connection.execute(
+            text("SELECT coalesce(results_file_path, '-'), row_count FROM experimentexecution")
+        ).all()
+    )
+    assert counts == {
+        "summary.json": 7,
+        "rows.json": 3,
+        "broken.json": None,
+        "missing.json": None,
+        "-": None,
+    }

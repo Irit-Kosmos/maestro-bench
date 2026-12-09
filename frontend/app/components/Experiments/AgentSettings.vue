@@ -21,11 +21,13 @@
 
 <script setup lang="ts">
 import type { StepRef } from '~/composables/useAgentPipeline'
-import type { AgentConfiguration, AgentInputMapping, Model, PromptVersion } from '~/types'
+import type { AgentConfiguration, AgentInputMapping, Model, PromptVersion, StepParam } from '~/types'
 
 // The settings of one agent in an experiment: prompt, model, sampling and where each prompt variable gets its value.
 // Shared by the list rows and the graph's side panel so both edit the same thing the same way.
 const props = defineProps<{
+  /** The step being set up */
+  stepKey?: string
   config: AgentConfiguration | undefined
   models: readonly Model[]
   promptVersions: readonly PromptVersion[]
@@ -37,9 +39,10 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  update: [field: 'prompt_version_id' | 'model_id' | 'temperature' | 'max_tokens', value: number | undefined]
-  setMapping: [mapping: AgentInputMapping]
-  openPromptDetails: [promptVersionId: number]
+  (e: 'update', field: 'prompt_version_id' | 'model_id' | 'temperature' | 'max_tokens', value: number | undefined): void
+  (e: 'update', field: 'params', value: StepParam[]): void
+  (e: 'setMapping', mapping: AgentInputMapping): void
+  (e: 'openPromptDetails', promptVersionId: number): void
 }>()
 
 const selectedModel = computed(() => props.models.find(m => m.id === props.config?.model_id))
@@ -49,7 +52,20 @@ const selectedModel = computed(() => props.models.find(m => m.id === props.confi
 const temperaturePlaceholder = computed(() => selectedModel.value?.default_temperature?.toString() ?? '0')
 // A model that takes none: the step's temperature is kept but ignored
 const takesNoTemperature = computed(() => selectedModel.value?.supports_temperature === false)
-const maxTokensPlaceholder = computed(() => selectedModel.value?.default_max_tokens?.toString() ?? 'Model default')
+// The max tokens the step's model sends, as one of its parameters, else the provider's
+const maxTokensPlaceholder = computed(() => {
+  const value = resolveParams(selectedModel.value?.params ?? [], props.config?.params)
+    .max_tokens
+  return typeof value === 'number' ? String(value) : 'Model default'
+})
+
+// On another model, the step keeps its values; not sending a parameter the new model has not means nothing
+function setModel(modelId: number | undefined) {
+  emit('update', 'model_id', modelId)
+  const model = props.models.find(m => m.id === modelId)
+  if (props.config?.params?.length)
+    emit('update', 'params', stepParamsFor(props.config.params, model?.params ?? []))
+}
 
 function toNumber(value: string | number | undefined, parse: (s: string) => number) {
   if (value === '' || value === undefined)
@@ -96,7 +112,7 @@ const highlighted = ref<string | null>(null)
           :model-value="config?.model_id"
           :models="models"
           class="w-full"
-          @update:model-value="(value) => emit('update', 'model_id', (value as number | undefined) ?? undefined)"
+          @update:model-value="(value) => setModel((value as number | undefined) ?? undefined)"
         />
       </UFormField>
 
@@ -131,6 +147,15 @@ const highlighted = ref<string | null>(null)
         />
       </UFormField>
     </div>
+
+    <ExperimentsStepParams
+      v-if="selectedModel"
+      :step-key="stepKey"
+      :model-value="config?.params ?? []"
+      :model-params="selectedModel.params"
+      :compact="compact"
+      @update:model-value="(params: StepParam[]) => emit('update', 'params', params)"
+    />
 
     <ExperimentsVariableMappings
       :variables="variables"

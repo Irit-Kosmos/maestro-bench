@@ -45,7 +45,6 @@ useSeoMeta({ title: () => batch.value?.name ?? 'Batch' })
 const isActive = computed(() => batch.value?.status === 'running' || batch.value?.status === 'pending')
 
 // The experiments run in the background: follow them until they are all done
-const { runOf } = useLiveRuns()
 useRefreshOnRunStatus(refresh)
 
 // One column per varied field, named after the step too when several steps are involved
@@ -55,23 +54,29 @@ const fieldNames: Record<string, string> = {
   model_id: 'Model',
   prompt_version_id: 'Prompt version',
   temperature: 'Temperature',
+  param: 'Parameter',
   dataset_id: 'Dataset',
 }
-const axes = computed(() => (batch.value?.variations ?? []).map(v => ({
-  key: `${v.step_key}:${v.field}`,
-  step_key: v.step_key,
-  agent_name: v.agent_name,
-  field: v.field,
-  title: multipleAgents.value && v.field !== 'dataset_id' ? `${v.agent_name} · ${fieldNames[v.field]}` : fieldNames[v.field],
-  values: v.values.map(value => value.label),
-  // Models read better under their provider: a comparison across providers is the point of most batches
-  providerGroups: v.field === 'model_id' ? groupByProvider(v.values) : [],
-})))
+// A parameter's axis is named after the parameter it varies
+const axes = computed(() => (batch.value?.variations ?? []).map((v) => {
+  const name = v.field === 'param' && v.param ? v.param : fieldNames[v.field]
+  return {
+    key: `${v.step_key}:${v.field}:${v.param ?? ''}`,
+    step_key: v.step_key,
+    agent_name: v.agent_name,
+    field: v.field,
+    param: v.param ?? null,
+    title: multipleAgents.value && v.field !== 'dataset_id' ? `${v.agent_name} · ${name}` : name,
+    values: v.values.map(value => value.label),
+    // Models read better under their provider: a comparison across providers is the point of most batches
+    providerGroups: v.field === 'model_id' ? groupByProvider(v.values) : [],
+  }
+}))
 
 function groupByProvider(values: Batch['variations'][number]['values']) {
   const groups = new Map<string, string[]>()
   for (const { value, label } of values) {
-    const provider = (value === null ? undefined : modelsById.value.get(value)?.provider) ?? ''
+    const provider = (typeof value === 'number' ? modelsById.value.get(value)?.provider : undefined) ?? ''
     const key = provider ? providerMeta(provider).key : ''
     groups.set(key, [...(groups.get(key) ?? []), label])
   }
@@ -92,15 +97,21 @@ const agentGroups = computed(() => {
   return [...groups.values()]
 })
 
-function labelOf(experiment: Batch['experiments'][number], axis: { step_key: string, field: string }) {
-  return experiment.coordinates.find(c => c.step_key === axis.step_key && c.field === axis.field)?.label ?? '—'
+interface AxisRef { step_key: string, field: string, param: string | null }
+
+function coordinateOf(experiment: Batch['experiments'][number], axis: AxisRef) {
+  return experiment.coordinates.find(c => c.step_key === axis.step_key && c.field === axis.field && (c.param ?? null) === axis.param)
+}
+
+function labelOf(experiment: Batch['experiments'][number], axis: AxisRef) {
+  return coordinateOf(experiment, axis)?.label ?? '—'
 }
 
 // The provider of the model an experiment ran on this axis, once the catalogue has loaded
-function providerOf(experiment: Batch['experiments'][number], axis: { step_key: string, field: string }) {
+function providerOf(experiment: Batch['experiments'][number], axis: AxisRef) {
   if (axis.field !== 'model_id')
     return undefined
-  const value = experiment.coordinates.find(c => c.step_key === axis.step_key && c.field === axis.field)?.value
+  const value = coordinateOf(experiment, axis)?.value
   return typeof value === 'number' ? modelsById.value.get(value)?.provider : undefined
 }
 
@@ -381,7 +392,7 @@ async function handleDelete() {
                   <div class="flex items-center gap-3">
                     <UIStatusBadge :status="experiment.status" />
                     <UIStatusHistory :earlier="experiment.execution_statuses?.slice(1)" />
-                    <UIRunProgress :run="runOf(experiment.id)" />
+                    <UIRunProgress :experiment-id="experiment.id" />
                   </div>
                 </td>
                 <td class="px-4 py-2.5 text-end">
@@ -407,7 +418,7 @@ async function handleDelete() {
       </ExperimentsSection>
 
       <ExperimentsSection v-if="!isShared" id="notes" title="Notes" icon="i-ph-notepad-bold" description="What you notice and decide about this batch. Notes show up in the activity of every study that holds it.">
-        <NotesJournal kind="batch" :item-id="batch.id" />
+        <LazyNotesJournal kind="batch" :item-id="batch.id" />
       </ExperimentsSection>
     </div>
 

@@ -26,14 +26,17 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, JsonValue, model_validator
 
 from schemas.experiment_executions import LatestExecutionFigures
 from schemas.experiments import MAX_SAMPLING_SEED, SamplingType
 from schemas.people import PersonResponse
 
-# A step's model, prompt version or temperature, or the experiment's dataset
-VariableField = Literal["model_id", "prompt_version_id", "temperature", "dataset_id"]
+# A step's model, prompt version, temperature or custom parameter (named by the
+# axis), or the experiment's dataset
+VariableField = Literal[
+    "model_id", "prompt_version_id", "temperature", "param", "dataset_id"
+]
 
 
 class VariationSpec(BaseModel):
@@ -44,8 +47,11 @@ class VariationSpec(BaseModel):
     step_key: str | None = None
     agent_id: int | None = None
     field: VariableField
-    # A temperature of None is the model's own default
-    values: list[int | float | None] = Field(min_length=1)
+    # The custom parameter a "param" axis varies (see core.model_params)
+    param: str | None = None
+    # Ids, temperatures (None is the model's own default), or a parameter's
+    # values, of any JSON type
+    values: list[JsonValue] = Field(min_length=1)
     # Dataset axis only: for each dataset (by id), the columns that stand for the
     # base dataset's ones, as {base column: its column}. A base column left out
     # is read under its own name.
@@ -57,6 +63,8 @@ class VariationSpec(BaseModel):
             return self
         if self.step_key is None and self.agent_id is None:
             raise ValueError("A variation needs a step_key")
+        if (self.field == "param") != (self.param is not None):
+            raise ValueError("A parameter is named by a variation of field 'param' only")
         return self
 
 
@@ -90,7 +98,7 @@ class BatchCreate(BaseModel):
 
 
 class VariationValueResponse(BaseModel):
-    value: int | float | None
+    value: JsonValue
     label: str
     # Dataset axis only: the columns of this dataset read under other names
     column_map: dict[str, str] | None = None
@@ -103,6 +111,7 @@ class VariationResponse(BaseModel):
     # The step's name: its agent's, then "name #2"…; "Dataset" for the dataset axis
     agent_name: str
     field: VariableField
+    param: str | None = None
     values: list[VariationValueResponse]
 
 
@@ -112,7 +121,8 @@ class VariantCoordinate(BaseModel):
     step_key: str
     agent_id: int | None
     field: VariableField
-    value: int | float | None
+    param: str | None = None
+    value: JsonValue
     label: str
 
 

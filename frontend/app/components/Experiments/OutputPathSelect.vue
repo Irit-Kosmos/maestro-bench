@@ -21,7 +21,8 @@
 
 <script setup lang="ts">
 // Which part of a step's JSON output a mapping reads: the whole output, or a dotted path
-// suggested from what its agent returned in recent executions (any other path can be typed).
+// suggested from the schema its prompt answers with, then from what its agent returned in
+// recent executions (any other path can be typed).
 const props = defineProps<{
   stepKey: string | undefined
   /** Label of the "whole output" choice */
@@ -36,6 +37,14 @@ const WHOLE_OUTPUT = '__whole_output__'
 
 const { pathsOf } = useAgentOutputPaths()
 const promptVersions = inject(AGENT_PROMPT_VERSIONS, ref<Record<string, number | undefined>>({}))
+const versionList = inject(PROMPT_VERSION_LIST, ref([]))
+
+// The paths the step's prompt promises, in the schema's order
+const promised = computed(() => {
+  const id = props.stepKey === undefined ? undefined : promptVersions.value[props.stepKey]
+  const version = id === undefined ? undefined : versionList.value.find(v => v.id === id)
+  return schemaPaths(version?.output_format === 'schema' ? version.output_schema : null)
+})
 
 // Suggestions come from runs of the source agent with the prompt version the step has here:
 // another version may answer in another shape
@@ -47,14 +56,16 @@ const open = ref(false)
 const typed = ref<string[]>([])
 
 const items = computed(() => {
-  const lists = new Set(props.withLists ? known.value?.list_paths : [])
-  const paths = new Set([...(known.value?.paths ?? []), ...lists, ...typed.value])
+  const lists = new Set(props.withLists ? [...promised.value.list_paths, ...(known.value?.list_paths ?? [])] : [])
+  const first = [...promised.value.paths, ...(props.withLists ? promised.value.list_paths : [])]
+  const seen = new Set([...(known.value?.paths ?? []), ...lists, ...typed.value])
   if (path.value)
-    paths.add(path.value)
-  const unseen = known.value !== null && known.value.paths.length + lists.size === 0
+    seen.add(path.value)
+  const rest = [...seen].filter(p => !first.includes(p)).sort()
+  const unseen = known.value !== null && first.length + known.value.paths.length + lists.size === 0
   return [
     { label: props.wholeLabel ?? '(whole output)', value: WHOLE_OUTPUT, list: false },
-    ...[...paths].sort().map(p => ({ label: p, value: p, list: lists.has(p) })),
+    ...[...first, ...rest].map(p => ({ label: p, value: p, list: lists.has(p) })),
     ...(unseen ? [{ type: 'label' as const, label: 'No run with this prompt version yet: type a path' }] : []),
   ]
 })

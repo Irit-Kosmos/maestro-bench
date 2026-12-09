@@ -187,7 +187,8 @@ export function buildFilterDefinitions<T>(items: readonly T[], specs: readonly F
 
 /** Whether an item passes every filter. */
 export function matchesSpecs<T>(item: T, specs: readonly FilterSpec<T>[], state: FilterState) {
-  return specs.every(spec => matchesFilter(state[spec.key], valueOf(spec, item)))
+  // An empty filter passes everything: its value is not even read (some are dates to parse)
+  return specs.every(spec => !state[spec.key]?.values.length || matchesFilter(state[spec.key], valueOf(spec, item)))
 }
 
 /** The words of a search box. */

@@ -28,6 +28,8 @@ defineProps<{
   agent: Agent | null
   /** The step's name, when it is not its agent's */
   label?: string
+  /** The step shown */
+  stepKey?: string
   config: Record<string, any> | undefined
   models: Model[]
   allPromptVersions: PromptVersion[]
@@ -110,6 +112,7 @@ function onKeydown(e: KeyboardEvent) {
       />
       <ExperimentsAgentSettings
         v-else
+        :step-key="stepKey"
         :config="config"
         :models="models"
         :prompt-versions="allPromptVersions"

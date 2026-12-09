@@ -41,6 +41,14 @@ const props = withDefaults(defineProps<{
 
 const model = defineModel<number | number[] | null | undefined>({ default: undefined })
 
+// What tells apart two setups of the same model ("o3 · effort high"): its first parameter, and how many more
+function paramsHint(m: Model): string | null {
+  const [first, ...others] = m.params
+  if (!first)
+    return null
+  return others.length > 0 ? `${formatParam(first.name, first.value)} +${others.length}` : formatParam(first.name, first.value)
+}
+
 const selectedIds = computed(() => new Set(
   (Array.isArray(model.value) ? model.value : [model.value]).filter((id): id is number => typeof id === 'number'),
 ))
@@ -64,7 +72,7 @@ const items = computed<any[][]>(() => {
         value: m.id,
         providerKey: key,
         providerLabel: providerLabel(key),
-        context: m.max_tokens ? formatTokens(m.max_tokens) : null,
+        params: paramsHint(m),
         inactive: !m.is_active,
         description: m.id === props.lockedId ? 'Current setup' : undefined,
         disabled: m.id === props.lockedId,
@@ -112,7 +120,7 @@ function onUpdate(value: unknown) {
 
     <template #item-trailing="{ item }">
       <span v-if="(item as any).inactive" class="text-xs text-warning">Inactive</span>
-      <span v-else-if="(item as any).context" class="text-xs text-muted tabular-nums" title="Context window">{{ (item as any).context }}</span>
+      <span v-else-if="(item as any).params" class="max-w-40 truncate font-mono text-xs text-muted" :title="(item as any).params">{{ (item as any).params }}</span>
     </template>
   </USelectMenu>
 </template>

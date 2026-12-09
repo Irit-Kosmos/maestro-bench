@@ -34,7 +34,7 @@ workspace yet (migrations, the CLI, the first lookup of a background job), and i
 cannot insert workspace-owned rows.
 """
 
-from functools import cache
+from functools import cache, lru_cache
 
 from sqlalchemy import event
 from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
@@ -87,14 +87,23 @@ def _only_this_workspace(state: ORMExecuteState) -> None:
     if workspace_id is None:
         return
     if state.is_select or state.is_update or state.is_delete:
-        state.statement = state.statement.options(
-            *(
-                with_loader_criteria(
-                    table, table.workspace_id == workspace_id, include_aliases=True
-                )
-                for table in _owned_tables()
-            )
+        state.statement = state.statement.options(*_workspace_criteria(workspace_id))
+
+
+@lru_cache(maxsize=256)
+def _workspace_criteria(workspace_id: int) -> tuple:
+    """
+    The criteria that keep every owned table to one workspace.
+
+    Built once per workspace: they are added to every statement a scoped session
+    runs, and building them again each time took about a third of a small query.
+    """
+    return tuple(
+        with_loader_criteria(
+            table, table.workspace_id == workspace_id, include_aliases=True
         )
+        for table in _owned_tables()
+    )
 
 
 @event.listens_for(Session, "before_flush")

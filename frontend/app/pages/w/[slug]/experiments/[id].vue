@@ -30,20 +30,30 @@ const experimentId = computed(() => Number.parseInt(route.params.id as string))
 
 // Composables
 const { ok, info, fail } = useStandardToast()
-const { fetchExperiment, deleteExperiment, rerunExperiment, cancelExperiment, resampleExperiment } = useExperiments()
-const { fetchExperimentExecutions } = useExperimentExecutions()
+const { deleteExperiment, rerunExperiment, cancelExperiment, resampleExperiment } = useExperiments()
 const { formatDate, formatRelativeDate } = useUIHelpers()
 const { downloadResults: downloadResultsFile } = useResultsDownload()
 const { runOf, onStatus } = useLiveRuns()
 const { canEdit } = useCurrentWorkspace()
 const { isShared } = useShare()
 
-// State
-const experiment = ref<Experiment | null>(null)
-const executions = ref<ExperimentExecution[]>([])
-const loading = ref(true)
+// The experiment and its executions are read together, and shown at once from the last visit if there was one
+const {
+  data: experiment,
+  pending: experimentPending,
+  error: experimentError,
+  refresh: refreshExperiment,
+} = await useMyLazyFetch<Experiment>(() => `/experiments/${experimentId.value}`)
+const { data: executionsData, refresh: refreshExecutions } = await useMyLazyFetch<ExperimentExecution[]>(
+  () => `/experiments/${experimentId.value}/executions`,
+)
+const executions = computed(() => executionsData.value ?? [])
+const loading = computed(() => experimentPending.value && !experiment.value)
 // Why the experiment could not be shown, once a load has failed with nothing on screen
-const loadError = ref<FetchErrorKind | null>(null)
+const loadError = computed<FetchErrorKind | null>(() =>
+  !experiment.value && experimentError.value ? fetchErrorKind(experimentError.value) : null)
+
+// State
 const showDeleteDialog = ref(false)
 const showCancelDialog = ref(false)
 const isDeleting = ref(false)
@@ -127,36 +137,9 @@ const datasetInfo = computed(() => {
 })
 
 // Methods
-// A silent load keeps the page in place: it is how a run's start and end are picked up
-async function loadExperiment({ silent = false } = {}) {
-  loading.value = !silent
-  try {
-    const result = await fetchExperiment(experimentId.value)
-    if (result.success && result.data) {
-      experiment.value = result.data as Experiment
-      loadError.value = null
-    }
-    else {
-      // A background refresh that fails leaves what is on screen alone
-      if (!experiment.value)
-        loadError.value = fetchErrorKind(result.error)
-      return
-    }
-
-    // Load executions for configuration data
-    const executionsResult = await fetchExperimentExecutions(experimentId.value)
-    if (executionsResult.success && executionsResult.data) {
-      executions.value = executionsResult.data
-    }
-  }
-  catch (error) {
-    console.error('Error loading experiment:', error)
-    if (!experiment.value)
-      loadError.value = 'error'
-  }
-  finally {
-    loading.value = false
-  }
+// Reads both again; what is on screen stays until they come back, and stays too if they fail
+async function loadExperiment() {
+  await Promise.all([refreshExperiment(), refreshExecutions()])
 }
 
 async function handleDeleteExperiment() {
@@ -198,11 +181,12 @@ async function handleRerunExperiment() {
         ok('Re-run started', { description: 'A new execution was created.' })
 
       // Refresh the experiment and executions to show the new execution
-      await loadExperiment({ silent: true })
+      await loadExperiment()
 
       // Show the status right away, before the run says anything
       if (experiment.value) {
-        experiment.value.status = result.data.status === 'queued' ? 'queued' : 'running'
+        // Replaced, not patched: the fetched experiment is only reactive as a whole
+        experiment.value = { ...experiment.value, status: result.data.status === 'queued' ? 'queued' : 'running' }
       }
     }
     else {
@@ -235,7 +219,7 @@ async function handleCancelExperiment() {
     ok('Run cancelled')
   else
     info('Nothing to cancel', 'This experiment is no longer running or waiting.')
-  await loadExperiment({ silent: true })
+  await loadExperiment()
 }
 
 // A random sample is kept between runs; once redrawn, the next run takes other rows than the latest one
@@ -258,7 +242,7 @@ async function handleResample() {
     fail('Couldn’t draw a new sample')
     return
   }
-  experiment.value.sampling_seed = result.data.sampling_seed
+  experiment.value = { ...experiment.value, sampling_seed: result.data.sampling_seed }
   ok('New sample drawn', { description: 'The next run takes other rows.' })
 }
 
@@ -355,19 +339,7 @@ watch([executionRows, executionsList], () => nextTick(measureExecutionsList))
 // A new execution appears when a run starts, its figures when it ends
 onStatus((run) => {
   if (!run || run.experiment_id === experimentId.value)
-    loadExperiment({ silent: true })
-})
-
-// Lifecycle
-onMounted(() => {
-  loadExperiment()
-})
-
-// Watch for route changes
-watch(() => route.params.id, () => {
-  experiment.value = null
-  loadError.value = null
-  loadExperiment()
+    loadExperiment()
 })
 </script>
 
@@ -686,7 +658,7 @@ watch(() => route.params.id, () => {
       </div>
 
       <ExperimentsSection v-if="!isShared" id="notes" title="Notes" icon="i-ph-notepad-bold" description="What you notice and decide about this run. Notes show up in the activity of every study that holds it.">
-        <NotesJournal kind="experiment" :item-id="experiment.id" />
+        <LazyNotesJournal kind="experiment" :item-id="experiment.id" />
       </ExperimentsSection>
     </div>
 

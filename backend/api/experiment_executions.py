@@ -27,7 +27,7 @@ from sqlmodel import Session, col, select
 from analysis import result_rows
 from db import SessionDep
 from loading import people
-from results_files import execution_row_count, results_path
+from results_files import load_results, results_path
 from schemas.experiment_executions import (
     AgentExecutionSnapshotResponse,
     ExecutionFailures,
@@ -83,6 +83,10 @@ def _snapshot_responses(
                 final_formulas=s.final_formulas,
                 final_temperature=s.final_temperature,
                 final_max_tokens=s.final_max_tokens,
+                final_params=json.loads(s.final_params) if s.final_params else None,
+                final_response_format=json.loads(s.final_response_format)
+                if s.final_response_format
+                else None,
                 execution_order=s.execution_order,
                 created_at=s.created_at,
             )
@@ -105,7 +109,7 @@ def _build_execution_responses(
             launched_by=launchers.get(execution.created_by),
             dataset_snapshot=execution.dataset_snapshot,
             results_file_path=execution.results_file_path,
-            row_count=execution_row_count(execution),
+            row_count=execution.row_count,
             rows_done=execution.rows_done,
             rows_failed=execution.rows_failed,
             error=execution.error,
@@ -219,12 +223,11 @@ def get_execution_failures(execution_id: int, session: SessionDep):
     execution = session.get(ExperimentExecution, execution_id)
     if not execution:
         raise HTTPException(status_code=404, detail="Execution not found")
-    path = results_path(execution)
-    if path is None or not path.exists():
+    results = load_results(execution)
+    if results is None:
         # No results file yet (running) or ever (the whole run failed): nothing to group
         return ExecutionFailures(failed_rows=0, groups=[])
-    with open(path) as f:
-        return failure_groups(result_rows(json.load(f)))
+    return failure_groups(result_rows(results))
 
 
 @router.get("/executions/{execution_id}/results")

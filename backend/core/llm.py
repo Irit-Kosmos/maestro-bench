@@ -31,8 +31,12 @@ import os
 import random
 import time
 from dataclasses import dataclass
+from typing import Any
 
 import litellm
+from pydantic import JsonValue
+
+from core.model_params import RESERVED_PARAM_NAMES
 
 logger = logging.getLogger(__name__)
 
@@ -150,6 +154,8 @@ async def call_llm(
     max_tokens: int | None = None,
     api_key: str | None = None,
     key_id: str = "instance",
+    params: dict[str, JsonValue] | None = None,
+    response_format: dict[str, Any] | None = None,
 ) -> LLMResponse:
     """
     Call an LLM via LiteLLM.
@@ -164,6 +170,10 @@ async def call_llm(
         api_key: Key to call the provider with; None uses the instance's
             (the environment variable LiteLLM reads)
         key_id: Which rate limit the call counts against (see _get_rate_limiter)
+        params: The model's custom parameters (see core.model_params), sent as
+            they are; max_tokens, when given, wins over theirs
+        response_format: What the prompt answers with (see core.output_format);
+            None lets the model answer with text
 
     Returns:
         LLMResponse with content, usage metrics, and cost
@@ -171,7 +181,12 @@ async def call_llm(
     # LiteLLM uses provider/model format for routing
     litellm_model = _resolve_model_id(model, provider)
 
+    params = params or {}
+    if reserved := sorted(RESERVED_PARAM_NAMES & params.keys()):
+        raise ValueError(f"'{reserved[0]}' cannot be set as a parameter")
+
     kwargs: dict = {
+        **params,
         "model": litellm_model,
         "messages": messages,
     }
@@ -179,13 +194,21 @@ async def call_llm(
         kwargs["temperature"] = temperature
     if max_tokens is not None:
         kwargs["max_tokens"] = max_tokens
+    if response_format is not None:
+        kwargs["response_format"] = response_format
     # Mistral treats a temperature of 0 as greedy sampling and refuses it unless
     # top_p is 1, while some of its models default to less. Only for Mistral:
     # recent Anthropic models refuse a temperature and a top_p together.
+    # A top_p the model sets is kept.
     if provider.lower() == "mistral" and temperature == 0:
-        kwargs["top_p"] = 1
+        kwargs.setdefault("top_p", 1)
     if api_key is not None:
         kwargs["api_key"] = api_key
+    # LiteLLM refuses an OpenAI parameter it does not know a provider to take, even one the
+    # provider does (Mistral Small 4's reasoning_effort): the model's own go through as they
+    # are, and the provider says if it does not take one
+    if params:
+        kwargs["allowed_openai_params"] = list(params)
 
     rate_limiter = _get_rate_limiter(provider, key_id)
     for attempt in range(LLM_MAX_RETRIES + 1):

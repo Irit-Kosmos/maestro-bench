@@ -172,6 +172,13 @@ const segmentClass = 'h-6 rounded-sm px-2.5 text-xs font-medium outline-none foc
         <p v-else class="text-sm text-muted" role="status">
           {{ loading ? 'Rendering…' : 'Nothing to show.' }}
         </p>
+
+        <!-- What the answer must be, whichever way the prompt is read -->
+        <PromptOutputDisplay
+          v-if="version.output_format && version.output_format !== 'text'"
+          :format="version.output_format"
+          :schema="version.output_schema"
+        />
       </div>
     </div>
   </section>

@@ -255,3 +255,76 @@ def test_no_temperature_is_sent_for_a_model_that_takes_none(monkeypatch):
 )
 def test_added_providers_get_their_litellm_prefix(provider, model, expected):
     assert llm._resolve_model_id(model, provider) == expected
+
+
+class TestParams:
+    @pytest.fixture
+    def sent(self, monkeypatch):
+        sent = {}
+
+        async def fake_acompletion(**kwargs):
+            sent.update(kwargs)
+            return _response()
+
+        monkeypatch.setattr(llm.litellm, "acompletion", fake_acompletion)
+        return sent
+
+    def call(self, **kwargs):
+        return asyncio.run(
+            llm.call_llm(
+                "gpt-x", "openai", [{"role": "user", "content": "hi"}], **kwargs
+            )
+        )
+
+    def test_are_sent_as_they_are(self, sent):
+        self.call(params={"reasoning_effort": "high", "thinking": {"type": "adaptive"}})
+
+        assert sent["reasoning_effort"] == "high"
+        assert sent["thinking"] == {"type": "adaptive"}
+
+    def test_get_past_litellm_s_list_of_what_a_provider_takes(self, sent):
+        self.call(params={"reasoning_effort": "high", "top_k": 3})
+
+        assert sent["allowed_openai_params"] == ["reasoning_effort", "top_k"]
+
+    def test_none_leaves_litellm_s_checks_alone(self, sent):
+        self.call()
+
+        assert "allowed_openai_params" not in sent
+
+    def test_the_step_s_max_tokens_wins(self, sent):
+        self.call(max_tokens=500, params={"max_tokens": 4000})
+
+        assert sent["max_tokens"] == 500
+
+    def test_cannot_change_the_model_or_the_messages(self, sent):
+        self.call(params={"top_k": 3})
+
+        assert sent["model"] == "gpt-x"
+        assert sent["messages"] == [{"role": "user", "content": "hi"}]
+
+    def test_a_reserved_name_is_never_sent(self, sent):
+        # Stored before the name was reserved: refused when it would be sent
+        with pytest.raises(ValueError, match="'api_base' cannot be set"):
+            self.call(params={"api_base": "https://elsewhere.example"})
+        assert sent == {}
+
+
+def test_mistral_keeps_a_top_p_its_model_sets(monkeypatch):
+    sent = {}
+
+    async def fake_acompletion(**kwargs):
+        sent.update(kwargs)
+        return _response()
+
+    monkeypatch.setattr(llm.litellm, "acompletion", fake_acompletion)
+    asyncio.run(
+        llm.call_llm(
+            "mistral-small",
+            "mistral",
+            [{"role": "user", "content": "hi"}],
+            params={"top_p": 0.9},
+        )
+    )
+
+    assert sent["top_p"] == 0.9

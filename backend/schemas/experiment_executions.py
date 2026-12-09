@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 
 from schemas.people import PersonResponse
 
@@ -69,6 +69,11 @@ class AgentExecutionSnapshotResponse(BaseModel):
     final_formulas: str | None = None
     final_temperature: float | None
     final_max_tokens: int | None
+    # Custom parameters sent to the provider; None on snapshots made before
+    # models had them
+    final_params: dict[str, JsonValue] | None = None
+    # What the prompt asked the model to answer with (None: text)
+    final_response_format: dict[str, JsonValue] | None = None
     execution_order: int
     created_at: datetime
 

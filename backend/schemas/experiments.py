@@ -28,6 +28,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from core.model_params import StepParam
 from schemas.experiment_executions import LatestExecutionFigures
 from schemas.people import PersonResponse
 
@@ -60,6 +61,8 @@ class ExperimentAgentConfigResponse(BaseModel):
     model_id: int | None
     temperature: float | None
     max_tokens: int | None
+    # The step's own custom parameters, over its model's (see core.model_params)
+    params: list[StepParam] = []
     execution_order: int
     is_active: bool
     input_mappings: list[dict] | None = None

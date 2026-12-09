@@ -45,13 +45,19 @@ const emit = defineEmits<{
 
 defineSlots<{
   default?: any
+  /** Replaces the whole footer */
   footer?: any
+  /** Next to the buttons, on the left: a setting of the form that is not a field (a model's "Active") */
+  footerStart?: any
 }>()
 
 const isOpen = computed({
   get: () => props.open,
   set: value => emit('update:open', value),
 })
+
+// The modal's width: md is Nuxt UI's own; a form with rows of several fields takes lg
+const WIDTHS = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' } as const
 
 const modalTitle = computed(() => {
   const prefix = props.mode === 'create' ? 'Create' : props.mode === 'edit' ? 'Edit' : 'View'
@@ -73,7 +79,7 @@ function handleCancel() {
 </script>
 
 <template>
-  <UModal v-model:open="isOpen" :title="modalTitle" @after:leave="emit('afterLeave')">
+  <UModal v-model:open="isOpen" :title="modalTitle" :ui="{ content: WIDTHS[size] }" @after:leave="emit('afterLeave')">
     <template #content>
       <!-- A real form: Enter submits, and the button waits for a valid one -->
       <form @submit.prevent="handleSubmit">
@@ -102,26 +108,29 @@ function handleCancel() {
 
           <template #footer>
             <slot name="footer">
-              <div class="flex justify-end gap-2">
-                <UButton
-                  v-if="mode !== 'view'"
-                  type="button"
-                  variant="outline"
-                  color="neutral"
-                  :disabled="loading"
-                  @click="handleCancel"
-                >
-                  Cancel
-                </UButton>
-                <UButton
-                  type="submit"
-                  variant="solid"
-                  :color="mode === 'view' ? 'neutral' : 'primary'"
-                  :loading="loading"
-                  :disabled="disabled"
-                >
-                  {{ submitLabel }}
-                </UButton>
+              <div class="flex items-center gap-2">
+                <slot name="footerStart" />
+                <div class="ms-auto flex gap-2">
+                  <UButton
+                    v-if="mode !== 'view'"
+                    type="button"
+                    variant="outline"
+                    color="neutral"
+                    :disabled="loading"
+                    @click="handleCancel"
+                  >
+                    Cancel
+                  </UButton>
+                  <UButton
+                    type="submit"
+                    variant="solid"
+                    :color="mode === 'view' ? 'neutral' : 'primary'"
+                    :loading="loading"
+                    :disabled="disabled"
+                  >
+                    {{ submitLabel }}
+                  </UButton>
+                </div>
               </div>
             </slot>
           </template>

@@ -18,7 +18,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { inShare, inWorkspace, isSharedPagePath, isWorkspaceApiPath, scopeApiPath, sharedRoutePath, shareOfPath, stripWorkspace, unscopedRoutePath, workspaceOfPath } from './workspacePath'
+import { inShare, inWorkspace, isSharedPagePath, isWorkspaceApiPath, scopeApiPath, scopedPath, sharedRoutePath, shareOfPath, stripWorkspace, unscopedRoutePath, workspaceOfPath } from './workspacePath'
 
 describe('stripWorkspace', () => {
   it('keeps the part inside the workspace', () => {
@@ -166,5 +166,30 @@ describe('scopeApiPath', () => {
 
   it('has nowhere to send a request of a page that is neither', () => {
     expect(scopeApiPath('/experiments/3', '/login')).toBeNull()
+  })
+})
+
+describe('scopedPath', () => {
+  it('places a link in the workspace of the page', () => {
+    expect(scopedPath('/experiments/3', '/w/a/batches')).toBe('/w/a/experiments/3')
+    expect(scopedPath('/experiments?status=failed', '/w/a')).toBe('/w/a/experiments?status=failed')
+  })
+  it('sends the dashboard to the workspace itself', () => {
+    expect(scopedPath('/', '/w/a/experiments')).toBe('/w/a')
+    expect(scopedPath('/?range=30d', '/w/a/experiments')).toBe('/w/a?range=30d')
+  })
+  it('leaves placed paths and pages outside workspaces alone', () => {
+    expect(scopedPath('/w/b/experiments', '/w/a')).toBe('/w/b/experiments')
+    expect(scopedPath('/login', '/w/a')).toBe('/login')
+    expect(scopedPath('/w', '/w/a')).toBe('/w')
+    expect(scopedPath('/join/abc', '/w/a')).toBe('/join/abc')
+    expect(scopedPath('/what-admins-see', '/w/a')).toBe('/w/a/what-admins-see')
+  })
+  it('keeps a public link to the pages it opens', () => {
+    expect(scopedPath('/experiments/3', '/s/tok/batches/1')).toBe('/s/tok/experiments/3')
+    expect(scopedPath('/models', '/s/tok/batches/1')).toBe('/models')
+  })
+  it('changes nothing from a page outside both', () => {
+    expect(scopedPath('/experiments', '/login')).toBe('/experiments')
   })
 })

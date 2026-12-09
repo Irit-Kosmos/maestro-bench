@@ -23,7 +23,7 @@ import type { DiffItem, LineCounts, TagDiff, TextDiff } from '~/utils/textDiff'
 type TextDiffModule = typeof import('~/utils/textDiff')
 
 export interface FieldDiff {
-  key: 'system_prompt' | 'user_prompt' | 'notes'
+  key: 'system_prompt' | 'user_prompt' | 'output' | 'notes'
   label: string
   diff: TextDiff
   /** Nothing on either side: not worth a line of its own */
@@ -41,11 +41,21 @@ export interface VersionDiff {
   identical: boolean
 }
 
-const FIELDS: Pick<FieldDiff, 'key' | 'label'>[] = [
-  { key: 'system_prompt', label: 'System prompt' },
-  { key: 'user_prompt', label: 'User prompt' },
-  { key: 'notes', label: 'Notes' },
+// Each field as text, compared line by line; the output as what it asks for (its schema as JSON)
+const FIELDS: (Pick<FieldDiff, 'key' | 'label'> & { text: (version: PromptVersion) => string | null })[] = [
+  { key: 'system_prompt', label: 'System prompt', text: version => version.system_prompt },
+  { key: 'user_prompt', label: 'User prompt', text: version => version.user_prompt },
+  { key: 'output', label: 'Output', text: outputText },
+  { key: 'notes', label: 'Notes', text: version => version.notes },
 ]
+
+function outputText(version: PromptVersion): string | null {
+  if (version.output_format === 'json')
+    return 'A JSON object'
+  if (version.output_format === 'schema' && version.output_schema)
+    return formatSchema(version.output_schema)
+  return null
+}
 
 const CACHE_LIMIT = 200
 // Versions whose counters are computed per idle slice
@@ -53,7 +63,7 @@ const STATS_BATCH = 6
 
 function signature(base: PromptVersion, next: PromptVersion): string {
   return [base, next]
-    .flatMap(version => [version.system_prompt, version.user_prompt, version.variables, version.notes])
+    .flatMap(version => [version.system_prompt, version.user_prompt, version.variables, version.notes, outputText(version)])
     .join('\u0001')
 }
 
@@ -118,14 +128,15 @@ export function usePromptDiff(
     if (hit?.signature === sig)
       return hit.diff
 
-    const fields = FIELDS.map(field => ({
-      ...field,
-      diff: module.diffText(from[field.key], to[field.key]),
-      empty: !from[field.key] && !to[field.key],
-      full: module.plainText(to[field.key]),
+    const fields = FIELDS.map(({ key, label, text }) => ({
+      key,
+      label,
+      diff: module.diffText(text(from), text(to)),
+      empty: !text(from) && !text(to),
+      full: module.plainText(text(to)),
     }))
     const variables = module.diffTags(parseVariables(from.variables || ''), parseVariables(to.variables || ''))
-    const [system, user] = fields as [FieldDiff, FieldDiff, FieldDiff]
+    const [system, user] = fields as [FieldDiff, FieldDiff, FieldDiff, FieldDiff]
     const added = system.diff.added + user.diff.added
     const removed = system.diff.removed + user.diff.removed
     const diff: VersionDiff = {

@@ -17,6 +17,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+import json
 from collections.abc import Sequence
 
 from fastapi import APIRouter, HTTPException
@@ -25,6 +26,7 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import Session, select
 
 from auth.workspaces import requires
+from core.output_format import checked_output
 from core.prompt_renderer import render_prompt
 from db import SessionDep
 from loading import people
@@ -73,6 +75,14 @@ def _version_responses(
         )
         for v in versions
     ]
+
+
+def _dump(schema: dict | None) -> str | None:
+    return None if schema is None else json.dumps(schema, ensure_ascii=False)
+
+
+def _load(schema: str | None) -> dict | None:
+    return None if schema is None else json.loads(schema)
 
 
 # Prompt endpoints
@@ -228,6 +238,8 @@ def create_prompt_version(
         is_active=version_data.is_active,
         is_default=version_data.is_default,
         notes=version_data.notes,
+        output_format=version_data.output_format,
+        output_schema=_dump(version_data.output_schema),
     )
     session.add(version)
     session.commit()
@@ -268,7 +280,21 @@ def update_prompt_version(
             default_version.is_default = False
             session.add(default_version)
 
-    for field, value in version_data.model_dump(exclude_unset=True).items():
+    changes = version_data.model_dump(exclude_unset=True)
+    if "output_format" in changes or "output_schema" in changes:
+        output_format = changes.pop("output_format", None) or version.output_format
+        schema = (
+            changes.pop("output_schema")
+            if "output_schema" in changes
+            else _load(version.output_schema)
+        )
+        try:
+            schema = checked_output(output_format, schema)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        version.output_format = output_format
+        version.output_schema = _dump(schema)
+    for field, value in changes.items():
         setattr(version, field, value)
 
     session.add(version)

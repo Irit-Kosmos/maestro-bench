@@ -17,6 +17,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { JsonObject, OutputFormat } from '~/types'
+
+/**
+ * Why the server refused a version: its own words (an output schema it does not take, say), else the fallback.
+ * A refusal of the request's shape lists errors; the first one is enough.
+ */
+function versionError(error: unknown, fallback: string): string {
+  const detail = (error as { data?: { detail?: unknown } })?.data?.detail
+  if (typeof detail === 'string')
+    return detail
+  const first = Array.isArray(detail) ? (detail[0] as { msg?: unknown } | undefined)?.msg : undefined
+  return typeof first === 'string' ? first.replace(/^Value error, /, '') : fallback
+}
+
 /**
  * Composable for managing prompts and their versions
  */
@@ -91,6 +105,8 @@ export function usePrompts() {
     is_active?: boolean
     is_default?: boolean
     notes?: string | null
+    output_format?: OutputFormat
+    output_schema?: JsonObject | null
   }) {
     try {
       const response = await $api(`/prompts/${promptId}/versions`, {
@@ -102,7 +118,7 @@ export function usePrompts() {
     }
     catch (error) {
       console.error('Error creating prompt version:', error)
-      return { success: false, error: 'Failed to create prompt version' }
+      return { success: false, error: versionError(error, 'Failed to create prompt version') }
     }
   }
 
@@ -115,6 +131,8 @@ export function usePrompts() {
     is_active?: boolean
     is_default?: boolean
     notes?: string | null
+    output_format?: OutputFormat
+    output_schema?: JsonObject | null
   }) {
     try {
       const response = await $api(`/prompt-versions/${versionId}`, {
@@ -126,7 +144,7 @@ export function usePrompts() {
     }
     catch (error) {
       console.error('Error updating prompt version:', error)
-      return { success: false, error: 'Failed to update prompt version' }
+      return { success: false, error: versionError(error, 'Failed to update prompt version') }
     }
   }
 

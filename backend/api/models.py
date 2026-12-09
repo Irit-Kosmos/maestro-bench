@@ -18,10 +18,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 from fastapi import APIRouter, HTTPException
-from sqlmodel import select
+from sqlmodel import Session, select
 
+from core.model_params import dump_params, load_model_params
 from db import SessionDep
-from schemas.models import ModelCreate, ModelUpdate
+from schemas.models import ModelCreate, ModelResponse, ModelUpdate
 from tables import Model as ModelTable
 
 router = APIRouter(tags=["models"])
@@ -33,80 +34,76 @@ def _drop_unsupported_temperature(model: ModelTable) -> None:
         model.default_temperature = None
 
 
-@router.get("/models", response_model=list[ModelTable])
-def list_models(session: SessionDep):
-    return session.exec(select(ModelTable)).all()
+def _response(model: ModelTable) -> ModelResponse:
+    return ModelResponse(
+        id=int(model.id) if model.id is not None else 0,
+        name=model.name,
+        provider=model.provider,
+        description=model.description,
+        supports_temperature=model.supports_temperature,
+        default_temperature=model.default_temperature,
+        params=load_model_params(model.params),
+        is_active=model.is_active,
+        created_at=model.created_at,
+    )
 
 
-@router.post("/models", response_model=ModelTable, status_code=201)
-def create_model(
-    model_data: ModelCreate, session: SessionDep
-):
+def _get(model_id: int, session: Session) -> ModelTable:
+    model = session.get(ModelTable, model_id)
+    if not model:
+        raise HTTPException(status_code=404, detail="Model not found")
+    return model
+
+
+def _save(model: ModelTable, session: Session) -> ModelResponse:
+    session.add(model)
+    session.commit()
+    session.refresh(model)
+    return _response(model)
+
+
+@router.get("/models")
+def list_models(session: SessionDep) -> list[ModelResponse]:
+    return [_response(model) for model in session.exec(select(ModelTable)).all()]
+
+
+@router.post("/models", status_code=201)
+def create_model(model_data: ModelCreate, session: SessionDep) -> ModelResponse:
     model = ModelTable(
-        name=model_data.name,
-        provider=model_data.provider,
-        description=model_data.description,
-        max_tokens=model_data.max_tokens,
-        supports_temperature=model_data.supports_temperature,
-        default_temperature=model_data.default_temperature,
-        default_max_tokens=model_data.default_max_tokens,
-        is_active=model_data.is_active,
+        **model_data.model_dump(exclude={"params"}),
+        params=dump_params(model_data.params) or "[]",
     )
     _drop_unsupported_temperature(model)
-    session.add(model)
-    session.commit()
-    session.refresh(model)
-    return model
+    return _save(model, session)
 
 
-@router.get("/models/{model_id}", response_model=ModelTable)
-def get_model(model_id: int, session: SessionDep):
-    model = session.get(ModelTable, model_id)
-    if not model:
-        raise HTTPException(status_code=404, detail="Model not found")
-    return model
+@router.get("/models/{model_id}")
+def get_model(model_id: int, session: SessionDep) -> ModelResponse:
+    return _response(_get(model_id, session))
 
 
-@router.put("/models/{model_id}", response_model=ModelTable)
+@router.put("/models/{model_id}")
 def update_model(
-    model_id: int,
-    model_data: ModelUpdate,
-    session: SessionDep,
-):
-    model = session.get(ModelTable, model_id)
-    if not model:
-        raise HTTPException(status_code=404, detail="Model not found")
-
-    for field, value in model_data.model_dump(exclude_unset=True).items():
+    model_id: int, model_data: ModelUpdate, session: SessionDep
+) -> ModelResponse:
+    model = _get(model_id, session)
+    changes = model_data.model_dump(exclude_unset=True, exclude={"params"})
+    for field, value in changes.items():
         setattr(model, field, value)
+    if model_data.params is not None:
+        model.params = dump_params(model_data.params) or "[]"
     _drop_unsupported_temperature(model)
-
-    session.add(model)
-    session.commit()
-    session.refresh(model)
-    return model
+    return _save(model, session)
 
 
 @router.delete("/models/{model_id}", status_code=204)
-def delete_model(model_id: int, session: SessionDep):
-    model = session.get(ModelTable, model_id)
-    if not model:
-        raise HTTPException(status_code=404, detail="Model not found")
-
-    session.delete(model)
+def delete_model(model_id: int, session: SessionDep) -> None:
+    session.delete(_get(model_id, session))
     session.commit()
 
 
-@router.patch("/models/{model_id}/toggle-status", response_model=ModelTable)
-def toggle_model_status(
-    model_id: int, session: SessionDep
-):
-    model = session.get(ModelTable, model_id)
-    if not model:
-        raise HTTPException(status_code=404, detail="Model not found")
-
+@router.patch("/models/{model_id}/toggle-status")
+def toggle_model_status(model_id: int, session: SessionDep) -> ModelResponse:
+    model = _get(model_id, session)
     model.is_active = not model.is_active
-    session.add(model)
-    session.commit()
-    session.refresh(model)
-    return model
+    return _save(model, session)

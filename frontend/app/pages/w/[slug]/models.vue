@@ -63,10 +63,9 @@ function emptyForm(): ModelFormValues {
     name: '',
     provider: '',
     description: '',
-    max_tokens: null,
     supports_temperature: true,
     default_temperature: null,
-    default_max_tokens: null,
+    params: [],
     is_active: true,
   }
 }
@@ -79,14 +78,23 @@ function temperatureOrNull(value: number | string | null): number | null {
 const createForm = ref<ModelFormValues>(emptyForm())
 const editForm = ref<ModelFormValues>(emptyForm())
 
-// Computed
-const createFormValid = computed(() => {
-  return createForm.value.name.trim() && createForm.value.provider.trim()
-})
+// Computed: a parameter row still wrong says why under itself
+function formValid(form: ModelFormValues) {
+  return !!form.name.trim() && !!form.provider.trim() && draftParams(form.params) !== null
+}
 
-const editFormValid = computed(() => {
-  return editForm.value.name.trim() && editForm.value.provider.trim()
-})
+const createFormValid = computed(() => formValid(createForm.value))
+const editFormValid = computed(() => formValid(editForm.value))
+
+// What the API takes from the form
+function formBody(form: ModelFormValues) {
+  return {
+    ...form,
+    // null, not undefined: an emptied field clears the temperature
+    default_temperature: temperatureOrNull(form.default_temperature),
+    params: draftParams(form.params) ?? [],
+  }
+}
 
 // Methods
 function resetCreateForm() {
@@ -103,16 +111,7 @@ async function handleCreateModel() {
 
   isCreating.value = true
   try {
-    // Convert null to undefined for API
-    const formData = {
-      ...createForm.value,
-      max_tokens: createForm.value.max_tokens ?? undefined,
-      // null, not undefined: an emptied field clears the temperature
-      default_temperature: temperatureOrNull(createForm.value.default_temperature),
-      default_max_tokens: createForm.value.default_max_tokens ?? undefined,
-    }
-
-    const result = await createModel(formData)
+    const result = await createModel(formBody(createForm.value))
     if (result.success) {
       showCreateSuccess('Model')
       showCreateModal.value = false
@@ -137,10 +136,9 @@ function editModel(model: Model) {
     name: model.name,
     provider: model.provider,
     description: model.description || '',
-    max_tokens: model.max_tokens ?? null,
     supports_temperature: model.supports_temperature,
     default_temperature: model.default_temperature ?? null,
-    default_max_tokens: model.default_max_tokens ?? null,
+    params: paramDrafts(model.params),
     is_active: model.is_active,
   }
   showEditModal.value = true
@@ -152,16 +150,7 @@ async function handleUpdateModel() {
 
   isUpdating.value = true
   try {
-    // Convert null to undefined for API
-    const formData = {
-      ...editForm.value,
-      max_tokens: editForm.value.max_tokens ?? undefined,
-      // null, not undefined: an emptied field clears the temperature
-      default_temperature: temperatureOrNull(editForm.value.default_temperature),
-      default_max_tokens: editForm.value.default_max_tokens ?? undefined,
-    }
-
-    const result = await updateModel(editingModel.value.id, formData)
+    const result = await updateModel(editingModel.value.id, formBody(editForm.value))
     if (result.success) {
       showUpdateSuccess('Model')
       showEditModal.value = false
@@ -318,6 +307,7 @@ function handleDeleteLeave() {
     <BaseCrudModal
       v-model:open="showCreateModal"
       title="Model"
+      size="lg"
       mode="create"
       :loading="isCreating"
       :disabled="!createFormValid"
@@ -325,12 +315,16 @@ function handleDeleteLeave() {
       @after-leave="resetCreateForm"
     >
       <ModelsForm v-model="createForm" name-placeholder="e.g. gpt-4-turbo" />
+      <template #footerStart>
+        <USwitch v-model="createForm.is_active" label="Active" size="sm" />
+      </template>
     </BaseCrudModal>
 
     <!-- Edit Model Modal -->
     <BaseCrudModal
       v-model:open="showEditModal"
       title="Model"
+      size="lg"
       mode="edit"
       :loading="isUpdating"
       :disabled="!editFormValid"
@@ -338,6 +332,9 @@ function handleDeleteLeave() {
       @after-leave="handleEditLeave"
     >
       <ModelsForm v-model="editForm" />
+      <template #footerStart>
+        <USwitch v-model="editForm.is_active" label="Active" size="sm" />
+      </template>
     </BaseCrudModal>
 
     <!-- Delete Confirmation Modal -->

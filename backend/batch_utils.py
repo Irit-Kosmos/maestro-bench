@@ -29,6 +29,10 @@ experiment sits at one *point* ``{step_key: {field: value}}``.
 The dataset is the one axis that is not a step's: it sits under the key
 ``"dataset"`` (``{"dataset": {"dataset_id": 7}}``), and comes with, for each
 dataset, the columns that stand for the base dataset's (``column_maps``).
+
+A custom parameter of a step's model (see core.model_params) is varied by an
+axis of field ``"param"`` that names it (``"param": "reasoning_effort"``). In a
+point it sits under ``"param:<name>"``, so that a step can vary several.
 """
 
 import itertools
@@ -36,10 +40,16 @@ import json
 import math
 from typing import Any
 
+from core.model_params import ParamsError, check_param_value
 from core.steps import agent_id_of
 
 # Fields of an agent's experiment configuration that a batch may vary
 VARIABLE_FIELDS = ("model_id", "prompt_version_id", "temperature")
+ID_FIELDS = ("model_id", "prompt_version_id")
+
+# A custom parameter of the step's model, named by the axis
+PARAM_FIELD = "param"
+_PARAM_PREFIX = f"{PARAM_FIELD}:"
 
 # The dataset axis: the experiment's dataset, not a field of one of its steps
 DATASET_AXIS = "dataset"
@@ -57,6 +67,18 @@ class VariationError(ValueError):
 
 def is_dataset_axis(variation: dict) -> bool:
     return variation["field"] == DATASET_FIELD
+
+
+def point_field(variation: dict) -> str:
+    """Key of an axis's value in a point: its field, "param:<name>" for a parameter."""
+    if variation["field"] == PARAM_FIELD:
+        return f"{_PARAM_PREFIX}{variation['param']}"
+    return variation["field"]
+
+
+def param_of(field: str) -> str | None:
+    """The parameter a point's field sets, if it is one."""
+    return field.removeprefix(_PARAM_PREFIX) if field.startswith(_PARAM_PREFIX) else None
 
 
 def variation_step(variation: dict) -> str:
@@ -126,28 +148,26 @@ def normalize_variations(variations: list[dict]) -> list[dict]:
             agent_id_of(step)
         except ValueError as e:
             raise VariationError(str(e)) from e
-        if field not in VARIABLE_FIELDS:
+        if field not in (*VARIABLE_FIELDS, PARAM_FIELD):
             raise VariationError(f"Field '{field}' cannot be varied")
-        if (step, field) in seen:
-            raise VariationError(f"Step {step} varies '{field}' more than once")
-        seen.add((step, field))
+        param = (variation.get("param") or "").strip() if field == PARAM_FIELD else None
+        if field == PARAM_FIELD and not param:
+            raise VariationError("Variation of a parameter needs its name")
+        axis = point_field({"field": field, "param": param})
+        if (step, axis) in seen:
+            raise VariationError(f"Step {step} varies '{param or field}' more than once")
+        seen.add((step, axis))
 
-        values = list(dict.fromkeys(variation["values"]))
+        values = _distinct(variation["values"])
         if not values:
-            raise VariationError(f"Variation of '{field}' has no values")
-        if field == "temperature":
-            # None is the model's own default temperature
-            if not all(
-                v is None or (math.isfinite(v) and v >= 0) for v in values
-            ):
-                raise VariationError("Temperature values must be numbers >= 0")
-        elif None in values:
-            raise VariationError(f"Variation of '{field}' needs a value")
+            raise VariationError(f"Variation of '{param or field}' has no values")
+        _check_values(field, param, values)
         normalized.append(
             {
                 "step_key": step,
                 "agent_id": agent_id_of(step),
                 "field": field,
+                **({"param": param} if param else {}),
                 "values": values,
             }
         )
@@ -155,6 +175,49 @@ def normalize_variations(variations: list[dict]) -> list[dict]:
     # together, and it leads their names
     normalized.sort(key=lambda v: not is_dataset_axis(v))
     return normalized
+
+
+def _distinct(values: list) -> list:
+    """Values without repeats, in order; a parameter's may be objects or arrays.
+
+    1 and 1.0, or 1 and True, are told apart: as parameters they differ.
+    """
+    seen: set[str] = set()
+    kept = []
+    for value in values:
+        key = json.dumps([type(value).__name__, value], sort_keys=True)
+        if key not in seen:
+            seen.add(key)
+            kept.append(value)
+    return kept
+
+
+def _is_temperature(value: object) -> bool:
+    return (
+        isinstance(value, int | float)
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0
+    )
+
+
+def _check_values(field: str, param: str | None, values: list) -> None:
+    if param is not None:
+        for value in values:
+            try:
+                check_param_value(param, value)
+            except ParamsError as e:
+                raise VariationError(str(e)) from e
+    elif field == "temperature":
+        # None is the model's own default temperature
+        if not all(v is None or _is_temperature(v) for v in values):
+            raise VariationError("Temperature values must be numbers >= 0")
+    elif None in values:
+        raise VariationError(f"Variation of '{field}' needs a value")
+    elif field in ID_FIELDS and not all(
+        isinstance(v, int) and not isinstance(v, bool) for v in values
+    ):
+        raise VariationError(f"Variation of '{field}' needs ids")
 
 
 def count_points(variations: list[dict]) -> int:
@@ -176,7 +239,7 @@ def expand_variations(variations: list[dict]) -> list[Point]:
     for combo in itertools.product(*(v["values"] for v in variations)):
         point: Point = {}
         for variation, value in zip(variations, combo, strict=True):
-            point.setdefault(variation_step(variation), {})[variation["field"]] = value
+            point.setdefault(variation_step(variation), {})[point_field(variation)] = value
         points.append(point)
     return points
 
@@ -229,6 +292,12 @@ def unmapped_variables(
     """Variables of a prompt that the agent's mappings do not provide."""
     mapped = mapped_variable_names(input_mappings)
     return set() if mapped is None else prompt_variables - mapped
+
+
+def format_param(name: str, value: Any) -> str:
+    """Label of a parameter's value: "reasoning_effort=high"."""
+    shown = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return f"{name}={shown}"
 
 
 def format_temperature(value: float | None, *, supported: bool = True) -> str:

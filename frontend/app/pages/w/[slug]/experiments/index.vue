@@ -79,7 +79,7 @@ const { deleteExperiment, cancelExperiment } = useExperiments()
 const { canEdit } = useCurrentWorkspace()
 const { downloadSelection, downloadingZip } = useResultsDownload()
 const { ok, info, fail, showDeleteSuccess, showDeleteError } = useStandardToast()
-const { runOf } = useLiveRuns()
+const { statusOf } = useLiveRuns()
 useRefreshOnRunStatus(refresh)
 const showDeleteDialog = ref(false)
 const isDeleting = ref(false)
@@ -188,7 +188,7 @@ const groups: GroupSpec<Experiment>[] = [
     value: exp => exp.batch_id,
     present: id => ({ label: batchNames.value.get(Number(id)) ?? `Batch #${id}`, icon: 'i-ph-arrows-split-bold' }),
     link: id => `/batches/${id}`,
-    summary: items => runsSummary(items.map(exp => ({ status: runOf(exp.id)?.status ?? exp.status, rows_failed: exp.rows_failed }))),
+    summary: items => runsSummary(items.map(exp => ({ status: statusOf(exp.id) ?? exp.status, rows_failed: exp.rows_failed }))),
     rail: 'bg-neutral-300 dark:bg-neutral-600',
   },
 ]
@@ -246,7 +246,7 @@ const actions = [
     label: 'Cancel run',
     icon: 'i-ph-square-bold',
     requires: 'editor' as const,
-    show: (experiment: Experiment) => ['running', 'queued'].includes(runOf(experiment.id)?.status ?? experiment.status ?? ''),
+    show: (experiment: Experiment) => ['running', 'queued'].includes(statusOf(experiment.id) ?? experiment.status ?? ''),
     handler: (experiment: Experiment) => handleCancelExperiment(experiment),
   },
   {
@@ -290,7 +290,7 @@ function handleCancelExperiment(experiment: Experiment) {
   showCancelDialog.value = true
 }
 
-const cancelQueued = computed(() => !!pendingCancel.value && (runOf(pendingCancel.value.id)?.status ?? pendingCancel.value.status) === 'queued')
+const cancelQueued = computed(() => !!pendingCancel.value && (statusOf(pendingCancel.value.id) ?? pendingCancel.value.status) === 'queued')
 
 async function confirmCancel() {
   showCancelDialog.value = false
@@ -463,9 +463,9 @@ async function handleCreateExperiment() {
             <span>
               <UIRowCount :rows="row.original.row_count" tone="quiet" class="text-sm" />
               <!-- The progress under it counts the failed ones while the run is going -->
-              <span v-if="row.original.rows_failed && runOf(row.original.id)?.status !== 'running'" class="ms-2 text-xs text-error tabular-nums">{{ row.original.rows_failed }} failed</span>
+              <span v-if="row.original.rows_failed && statusOf(row.original.id) !== 'running'" class="ms-2 text-xs text-error tabular-nums">{{ row.original.rows_failed }} failed</span>
             </span>
-            <UIRunProgress :run="runOf(row.original.id)" />
+            <UIRunProgress :experiment-id="row.original.id" />
           </div>
         </template>
 

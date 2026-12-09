@@ -17,6 +17,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { ModelParam } from '~/types'
+
 /**
  * Composable for managing LLM models
  */
@@ -28,11 +30,10 @@ export function useModels() {
     name: string
     provider: string
     description?: string
-    max_tokens?: number
     supports_temperature?: boolean
     /** null: no default temperature (and clears it on edit) */
     default_temperature?: number | null
-    default_max_tokens?: number
+    params?: ModelParam[]
     is_active?: boolean
   }) {
     try {
@@ -54,11 +55,11 @@ export function useModels() {
     name?: string
     provider?: string
     description?: string
-    max_tokens?: number
     supports_temperature?: boolean
     /** null: no default temperature (and clears it on edit) */
     default_temperature?: number | null
-    default_max_tokens?: number
+    /** Sent: the model's parameters become exactly these */
+    params?: ModelParam[]
     is_active?: boolean
   }) {
     try {

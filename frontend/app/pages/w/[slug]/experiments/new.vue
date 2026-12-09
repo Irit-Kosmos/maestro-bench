@@ -111,7 +111,7 @@ const variations = computed(() => [
   ...(datasetAxis.value && selectedDataset.value && datasetExtras.value.length > 0
     ? [datasetVariation(selectedDataset.value, datasetAxis.value, datasetHeaders.value, id => datasetShapes.shapeOf(id)?.headers)]
     : []),
-  ...resolveVariations(variationDrafts.value, agentConfigurations.value),
+  ...resolveVariations(variationDrafts.value, agentConfigurations.value, models.value ?? []),
 ])
 const skipBase = computed(() => batchMode.value && !!sourceExperiment.value
   && formSignature(selectedDataset.value, samplingConfig.value, agentConfigurations.value, copiedColumnMap.value) === experimentSignature(sourceExperiment.value))
@@ -152,6 +152,7 @@ watch([sourceExperiment, agents], ([source, list]) => {
       model_id: config.model_id ?? undefined,
       temperature: config.temperature ?? undefined,
       max_tokens: config.max_tokens ?? undefined,
+      params: config.params ?? [],
       is_active: true,
       execution_order: config.execution_order,
       input_mappings: config.input_mappings ?? [],

@@ -29,7 +29,7 @@ from sqlmodel import Session, col, delete, select
 from auth.workspaces import WorkspaceContext, workspace_context
 from batch_utils import batch_status
 from db import SessionDep
-from execution_stats import latest_figures
+from execution_stats import ListedExecution, latest_figures, listed_executions
 from loading import by_id, grouped_by, people
 from schemas.studies import (
     ActivityEvent,
@@ -53,7 +53,6 @@ from tables import (
     Batch,
     Dataset,
     Experiment,
-    ExperimentExecution,
     Note,
     Study,
     StudyItem,
@@ -82,7 +81,7 @@ class _Gathered:
 
     links_of: dict[int, list[StudyItem]]
     batch_experiments: dict[int, list[Experiment]]
-    executions_of: dict[int, list[ExperimentExecution]]
+    executions_of: dict[int, list[ListedExecution]]
 
     def experiment_ids(self, study: Study) -> set[int]:
         """The experiments of a study, each once: its own and those of its batches."""
@@ -116,13 +115,7 @@ def _gather(session: Session, studies: list[Study]) -> _Gathered:
     experiment_ids.update(
         e.id for experiments in batch_experiments.values() for e in experiments
     )
-    executions_of = grouped_by(
-        session,
-        ExperimentExecution,
-        ExperimentExecution.experiment_id,
-        experiment_ids,
-        col(ExperimentExecution.started_at).desc(),
-    )
+    executions_of = listed_executions(session, experiment_ids)
     return _Gathered(links_of, batch_experiments, executions_of)
 
 

@@ -28,12 +28,15 @@ import { createEventHook, createSharedComposable, useDebounceFn, useEventListene
  * never patched. Only status changes are worth a refetch: they are what `onStatus` reports.
  */
 export const useLiveRuns = createSharedComposable(() => {
+  // Read key by key: a progress event only wakes what shows that experiment's run
   const runs = reactive(new Map<number, RunState>())
+  // Statuses apart: lists sort, group and count by status, and must not be recomputed on every row a run processes
+  const statuses = reactive(new Map<number, string>())
   const statusChanged = createEventHook<RunState | undefined>()
 
   // Behind a public link there is no workspace to listen to: a page shows its state as it was loaded
   if (useShare().isShared.value)
-    return { runOf: (_experimentId: number) => undefined, onStatus: statusChanged.on }
+    return { runOf: (_experimentId: number) => undefined, statusOf: (_experimentId: number) => undefined, onStatus: statusChanged.on }
 
   const { eventSource, status } = useEventSource(`${useRuntimeConfig().public.BACK_URL}/workspaces/${useWorkspace().slug.value}/events`, [], { autoReconnect: true, withCredentials: true })
 
@@ -41,6 +44,8 @@ export const useLiveRuns = createSharedComposable(() => {
     useEventListener(eventSource, name, (event: MessageEvent<string>) => {
       const run: RunState = JSON.parse(event.data)
       runs.set(run.experiment_id, run)
+      if (statuses.get(run.experiment_id) !== run.status)
+        statuses.set(run.experiment_id, run.status)
       if (name === 'status')
         statusChanged.trigger(run)
     })
@@ -54,8 +59,10 @@ export const useLiveRuns = createSharedComposable(() => {
       return
     if (hasConnected) {
       for (const [id, run] of runs) {
-        if (run.status === 'running' || run.status === 'queued')
+        if (run.status === 'running' || run.status === 'queued') {
           runs.delete(id)
+          statuses.delete(id)
+        }
       }
       statusChanged.trigger(undefined)
     }
@@ -65,6 +72,8 @@ export const useLiveRuns = createSharedComposable(() => {
   return {
     /** Latest state of an experiment's execution, once it has been seen going */
     runOf: (experimentId: number) => runs.get(experimentId),
+    /** Latest status of an experiment's execution, once it has been seen going; unchanged by its progress */
+    statusOf: (experimentId: number): string | undefined => statuses.get(experimentId),
     /** Called when an execution changes status, and without a run when the connection came back */
     onStatus: statusChanged.on,
   }

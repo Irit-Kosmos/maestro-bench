@@ -204,3 +204,21 @@ def test_agreement_refuses_bad_columns(client, engine, datasets_dir, columns, me
 def test_agreement_of_a_missing_dataset(client):
     response = client.get("/datasets/999/agreement", params={"columns": ["a", "b"]})
     assert response.status_code == 404
+
+
+def test_info_and_preview_follow_the_rows_saved(client, engine, datasets_dir):
+    (datasets_dir / "a.csv").write_text("id,text\n1,a\n2,b\n", encoding="utf-8")
+    dataset_id = _add_dataset(engine, "a.csv")
+    assert client.get(f"/datasets/{dataset_id}/info").json()["total_rows"] == 2
+    body = client.get(f"/datasets/{dataset_id}/rows").json()
+
+    saved = client.put(
+        f"/datasets/{dataset_id}/rows",
+        json={"rows": [*body["rows"], {"id": "3", "text": "c"}], "revision": body["revision"]},
+    )
+    assert saved.status_code == 200
+
+    # What was read of the file before is not served again once it changed
+    assert client.get(f"/datasets/{dataset_id}/info").json()["total_rows"] == 3
+    preview = client.get(f"/datasets/{dataset_id}/preview").json()
+    assert (preview["total_rows"], preview["sample_data"][-1]) == (3, {"id": "3", "text": "c"})

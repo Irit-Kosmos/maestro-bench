@@ -17,7 +17,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { AgentConfiguration, AgentInputMapping, DatasetAxisDraft, Experiment, PromptVersion, Variation, VariationDraft, VariationField } from '~/types'
+import type { AgentConfiguration, AgentInputMapping, DatasetAxisDraft, Experiment, FieldVariationDraft, JsonValue, Model, PromptVersion, Variation, VariationDraft, VariationField } from '~/types'
+import { resolveParams, sameParamValue } from './modelParams'
 import { mappingSource } from './steps'
 import { isMappingComplete, parsePromptVariables } from './utils'
 
@@ -28,26 +29,51 @@ export const VARIATION_FIELDS: { value: VariationField, label: string, icon: str
   { value: 'model_id', label: 'Model', icon: 'i-ph-cpu-bold' },
   { value: 'prompt_version_id', label: 'Prompt version', icon: 'i-ph-chat-text-bold' },
   { value: 'temperature', label: 'Temperature', icon: 'i-ph-thermometer-bold' },
+  { value: 'param', label: 'Parameter', icon: 'i-ph-sliders-horizontal-bold' },
 ]
 
 /** Value of a varied field in the base configuration (a temperature left empty is the model's default: null) */
-export function baseValue(config: AgentConfiguration | undefined, field: VariationField): number | null {
+export function baseValue(config: AgentConfiguration | undefined, field: FieldVariationDraft['field']): number | null {
   if (field === 'temperature')
     return config?.temperature ?? null
   return (field === 'model_id' ? config?.model_id : config?.prompt_version_id) ?? null
+}
+
+/** What the base configuration sends for a parameter: the step's value, else its model's; undefined when it sends none */
+export function baseParamValue(
+  config: AgentConfiguration | undefined,
+  models: readonly Model[],
+  param: string,
+): JsonValue | undefined {
+  const model = models.find(m => m.id === config?.model_id)
+  return resolveParams(model?.params ?? [], config?.params)[param]
 }
 
 /** The values that run on one axis: the base configuration's, then what the variation adds */
 export function resolveVariations(
   drafts: readonly VariationDraft[],
   configs: Record<string, AgentConfiguration>,
+  models: readonly Model[] = [],
 ): Variation[] {
   return drafts.map((draft) => {
+    if (draft.field === 'param') {
+      const base = baseParamValue(configs[draft.step_key], models, draft.param)
+      const added = draft.extras.filter(value => base === undefined || !sameParamValue(value, base))
+      // A parameter the setup does not send has no base value to run
+      return { step_key: draft.step_key, field: 'param', param: draft.param, values: base === undefined ? added : [base, ...added] }
+    }
     const base = baseValue(configs[draft.step_key], draft.field)
     const added = draft.extras.filter(value => value !== base)
     // A model or prompt not chosen yet has no base value to run
     return { step_key: draft.step_key, field: draft.field, values: base === null && draft.field !== 'temperature' ? added : [base, ...added] }
   })
+}
+
+/** An empty axis on a field of a step */
+export function newVariationDraft(stepKey: string, field: VariationField): VariationDraft {
+  return field === 'param'
+    ? { step_key: stepKey, field, param: '', extras: [] }
+    : { step_key: stepKey, field, extras: [] }
 }
 
 /** Experiments the grid generates: one per combination of values, minus the base one when it already exists */
@@ -102,7 +128,9 @@ export function variationIssues(drafts: readonly VariationDraft[]): string[] {
   const seen = new Set<string>()
   const issues = new Set<string>()
   for (const draft of drafts) {
-    const key = `${draft.step_key}:${draft.field}`
+    if (draft.field === 'param' && draft.param.trim() === '')
+      issues.add('Choose the parameter each parameter variation changes')
+    const key = draft.field === 'param' ? `${draft.step_key}:param:${draft.param}` : `${draft.step_key}:${draft.field}`
     if (seen.has(key))
       issues.add('Two variations change the same field of the same step')
     seen.add(key)
@@ -134,7 +162,7 @@ export function usedColumns(
     }
     if (mappings.length > 0)
       continue
-    const versionIds = [config.prompt_version_id, ...drafts.filter(d => d.step_key === stepKey && d.field === 'prompt_version_id').flatMap(d => d.extras)]
+    const versionIds = [config.prompt_version_id, ...drafts.flatMap(d => d.step_key === stepKey && d.field === 'prompt_version_id' ? d.extras : [])]
     for (const id of versionIds) {
       for (const variable of parsePromptVariables(promptVersions.find(v => v.id === id)?.variables)) {
         if (headers.has(variable))
@@ -218,6 +246,10 @@ function agentsSignature(steps: { step_key: string, config: AgentConfiguration }
       config.model_id ?? null,
       config.temperature ?? null,
       config.max_tokens ?? null,
+      // The order the parameters were set in says nothing
+      [...(config.params ?? [])]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(p => p.sent === false ? [p.name, false] : [p.name, true, p.value]),
       mappingSignature(config.input_mappings),
       (config.formulas ?? []).map(f => [f.name, f.formula]),
     ])
@@ -260,6 +292,7 @@ export function experimentSignature(experiment: Experiment): string {
         model_id: config.model_id ?? undefined,
         temperature: config.temperature ?? undefined,
         max_tokens: config.max_tokens ?? undefined,
+        params: config.params ?? [],
         execution_order: config.execution_order,
         input_mappings: config.input_mappings ?? [],
         formulas: config.formulas ?? undefined,

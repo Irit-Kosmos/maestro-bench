@@ -33,6 +33,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from pydantic import JsonValue
+
 from core.formula import FormulaError, coerce_input, evaluate_outputs, free_variables
 from core.json_output import (
     MISSING,
@@ -41,6 +43,7 @@ from core.json_output import (
     strip_markdown_fences,
 )
 from core.llm import LLMResponse, call_llm
+from core.output_format import output_error
 from core.prompt_renderer import build_messages
 from core.steps import mapping_source, variable_name
 
@@ -60,6 +63,10 @@ class AgentConfig:
     # None: the model takes no temperature, none is sent
     temperature: float | None = 0.0
     max_tokens: int | None = None
+    # Custom parameters sent to the provider as they are (see core.model_params)
+    params: dict[str, JsonValue] = field(default_factory=dict)
+    # What the prompt answers with (see core.output_format); None: text
+    response_format: dict[str, Any] | None = None
     execution_order: int = 1
     input_mappings: list[dict] | None = None
     agent_id: int | None = None
@@ -389,20 +396,25 @@ async def _execute_agent(agent: AgentConfig, context: dict) -> AgentTrace:
             messages=messages,
             temperature=agent.temperature,
             max_tokens=agent.max_tokens,
+            params=agent.params,
+            response_format=agent.response_format,
             api_key=agent.api_key,
             key_id=agent.key_id,
         )
 
+        output = strip_markdown_fences(llm_response.content)
         return AgentTrace(
             agent_name=agent.name,
             model=llm_response.model,
             provider=agent.provider,
             messages_sent=messages,
-            output=strip_markdown_fences(llm_response.content),
+            # An answer that does not fit the format fails the row, kept to see why
+            output=output,
             tokens_in=llm_response.tokens_in,
             tokens_out=llm_response.tokens_out,
             cost_usd=llm_response.cost_usd,
             latency_ms=llm_response.latency_ms,
+            error=output_error(agent.response_format, output),
         )
 
     except Exception as e:  # noqa: BLE001 - any agent failure is recorded in the trace

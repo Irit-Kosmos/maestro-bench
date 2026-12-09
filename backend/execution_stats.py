@@ -19,19 +19,64 @@
 
 """What the lists of experiments and batches say about an experiment's executions."""
 
-from collections.abc import Sequence
+from collections import defaultdict
+from collections.abc import Iterable, Sequence
+
+from sqlalchemy import Row
+from sqlmodel import Session, col, select
 
 from tables import ExperimentExecution
 
+# What the lists read of an execution. The rest (its dataset snapshot above all)
+# is left in the database: lists hold every execution of every experiment, and
+# plain rows cost a fraction of what full ORM objects do to build.
+LISTED_COLUMNS = (
+    ExperimentExecution.id,
+    ExperimentExecution.experiment_id,
+    ExperimentExecution.status,
+    ExperimentExecution.started_at,
+    ExperimentExecution.completed_at,
+    ExperimentExecution.rows_failed,
+    ExperimentExecution.total_tokens,
+    ExperimentExecution.total_cost_usd,
+    ExperimentExecution.results_file_path,
+    ExperimentExecution.row_count,
+)
 
-def duration_seconds(execution: ExperimentExecution) -> float | None:
+
+# An execution as the lists read it: a row of `LISTED_COLUMNS`, or a whole execution
+type ListedExecution = ExperimentExecution | Row
+
+
+def listed_executions(
+    session: Session, experiment_ids: Iterable[int]
+) -> dict[int, list[Row]]:
+    """
+    The executions of these experiments, newest first, grouped by experiment.
+
+    Each one is a row of `LISTED_COLUMNS`, read by attribute like an execution.
+    """
+    wanted = set(experiment_ids)
+    groups: dict[int, list[Row]] = defaultdict(list)
+    if not wanted:
+        return groups
+    for row in session.exec(
+        select(*LISTED_COLUMNS)
+        .where(col(ExperimentExecution.experiment_id).in_(wanted))
+        .order_by(col(ExperimentExecution.started_at).desc())
+    ).all():
+        groups[row.experiment_id].append(row)
+    return groups
+
+
+def duration_seconds(execution: ListedExecution) -> float | None:
     """How long an execution took, or None while it is still running."""
     if execution.completed_at is None:
         return None
     return (execution.completed_at - execution.started_at).total_seconds()
 
 
-def latest_figures(executions: Sequence[ExperimentExecution]) -> dict:
+def latest_figures(executions: Sequence[ListedExecution]) -> dict:
     """Execution count of an experiment, and the figures of its latest execution.
 
     The latest one is the one the experiment currently stands for; earlier ones

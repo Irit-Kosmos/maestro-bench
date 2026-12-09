@@ -28,8 +28,6 @@ const props = defineProps<{
   active: readonly DashboardActiveExperiment[]
 }>()
 
-const { runOf } = useLiveRuns()
-
 const running = computed(() => props.active.filter(exp => exp.status === 'running'))
 const queued = computed(() => props.active.length - running.value.length)
 const first = computed(() => props.active[0])
@@ -60,7 +58,7 @@ const summary = computed(() => {
     <span class="min-w-0 truncate text-muted">
       {{ first.name }}<template v-if="!single"> and {{ active.length - 1 }} more</template>
     </span>
-    <UIRunProgress v-if="single" :run="runOf(first.id)" class="ms-auto shrink-0" />
+    <UIRunProgress v-if="single" :experiment-id="first.id" class="ms-auto shrink-0" />
     <UIcon
       name="i-ph-arrow-right-bold"
       class="size-3.5 shrink-0 text-highlighted"

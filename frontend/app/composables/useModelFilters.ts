@@ -80,7 +80,7 @@ export const modelGroups: Pick<GroupSpec<Model>, 'key' | 'label' | 'icon'>[] = [
 export const modelSorts: SortSpec<Model>[] = [
   nameSort(model => model.name, 'Model'),
   textSort('provider', 'Provider', 'i-ph-buildings-bold', model => providerLabel(model.provider)),
-  figureSort('context', 'Context', 'i-ph-ruler-bold', model => model.max_tokens),
+  figureSort('params', 'Parameters', 'i-ph-sliders-horizontal-bold', model => model.params.length),
   figureSort('temperature', 'Temperature', 'i-ph-thermometer-bold', model => model.default_temperature),
   // Active first when ascending
   { key: 'status', label: 'Status', icon: 'i-ph-radio-button-bold', value: model => model.is_active ? 0 : 1 },

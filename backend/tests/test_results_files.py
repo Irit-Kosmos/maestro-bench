@@ -81,7 +81,71 @@ def test_a_symbolic_link_out_of_the_folder_is_refused(results_dir):
     assert results_files.results_path(execution_with("link.json")) is None
 
 
-def test_the_row_count_ignores_a_path_outside_the_results_folder(results_dir):
+def test_results_are_not_read_from_a_path_outside_the_results_folder(results_dir):
     (results_dir.parent / "secret.json").write_text(json.dumps({"rows": [{}, {}]}))
 
-    assert results_files.execution_row_count(execution_with("../secret.json")) is None
+    assert results_files.load_results(execution_with("../secret.json")) is None
+
+
+def test_a_missing_file_has_no_results(results_dir):
+    assert results_files.load_results(execution_with("gone.json")) is None
+    assert results_files.load_results(execution_with(None)) is None
+
+
+def test_a_file_is_parsed_once_while_it_is_unchanged(results_dir, monkeypatch):
+    monkeypatch.setattr(results_files, "_parsed_files", results_files._ParsedFiles(2))
+    (results_dir / "run.json").write_text(json.dumps({"rows": [{"row_index": 0}]}))
+    parsed = []
+    real_load = json.load
+    monkeypatch.setattr(
+        results_files.json, "load", lambda f: parsed.append(f.name) or real_load(f)
+    )
+    execution = execution_with("run.json")
+
+    first = results_files.load_results(execution)
+    again = results_files.load_results(execution)
+
+    assert first is again
+    assert len(parsed) == 1
+
+
+def test_a_rewritten_file_is_parsed_again(results_dir, monkeypatch):
+    monkeypatch.setattr(results_files, "_parsed_files", results_files._ParsedFiles(2))
+    file = results_dir / "run.json"
+    file.write_text(json.dumps({"rows": []}))
+    execution = execution_with("run.json")
+    assert results_files.load_results(execution) == {"rows": []}
+
+    file.write_text(json.dumps({"rows": [{"row_index": 0}]}))
+
+    assert results_files.load_results(execution) == {"rows": [{"row_index": 0}]}
+
+
+def test_the_cache_keeps_only_the_latest_files(results_dir, monkeypatch):
+    cache = results_files._ParsedFiles(2)
+    monkeypatch.setattr(results_files, "_parsed_files", cache)
+    for name in ("a.json", "b.json", "c.json"):
+        (results_dir / name).write_text(json.dumps({"name": name}))
+        results_files.load_results(execution_with(name))
+
+    assert [key[0].rsplit("/", 1)[-1] for key in cache._files] == ["b.json", "c.json"]
+
+
+def test_the_cache_keeps_files_within_its_size_budget(results_dir, monkeypatch):
+    big = json.dumps({"rows": ["x" * 100]})
+    cache = results_files._ParsedFiles(10, max_bytes=len(big) * 2)
+    monkeypatch.setattr(results_files, "_parsed_files", cache)
+    for name in ("a.json", "b.json", "c.json"):
+        (results_dir / name).write_text(big)
+        results_files.load_results(execution_with(name))
+
+    assert [key[0].rsplit("/", 1)[-1] for key in cache._files] == ["b.json", "c.json"]
+
+
+def test_a_file_bigger_than_the_budget_is_not_kept(results_dir, monkeypatch):
+    cache = results_files._ParsedFiles(10, max_bytes=10)
+    monkeypatch.setattr(results_files, "_parsed_files", cache)
+    (results_dir / "big.json").write_text(json.dumps({"rows": ["x" * 100]}))
+
+    assert results_files.load_results(execution_with("big.json")) == {"rows": ["x" * 100]}
+    assert not cache._files
