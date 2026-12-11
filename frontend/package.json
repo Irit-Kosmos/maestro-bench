@@ -2,7 +2,7 @@
   "name": "maestro-bench-frontend",
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@10.10.0",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
@@ -15,30 +15,30 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@iconify-json/logos": "^1.2.15",
+    "@iconify-json/logos": "^1.2.21",
     "@iconify-json/ph": "^1.2.2",
-    "@nuxt/fonts": "^0.14.0",
-    "@nuxt/icon": "^2.2.1",
-    "@nuxt/ui": "^4.6.1",
-    "@tanstack/vue-virtual": "^3.13.39",
-    "@tiptap/extension-list": "3.22.4",
-    "@tiptap/extension-table": "3.22.4",
-    "@unovis/ts": "^1.7.1",
-    "@unovis/vue": "^1.7.1",
-    "@vueuse/core": "^15.0.0",
+    "@nuxt/fonts": "^1.2.2",
+    "@nuxt/icon": "^2.6.5",
+    "@nuxt/ui": "^4.13.2",
+    "@tanstack/vue-virtual": "^3.13.60",
+    "@tiptap/extension-list": "3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@unovis/ts": "^1.8.1",
+    "@unovis/vue": "^1.8.1",
+    "@vueuse/core": "^15.1.0",
     "diff": "^9.0.0",
-    "nuxt": "^4.4.2",
+    "nuxt": "^4.7.1",
     "sortablejs": "^1.15.7",
-    "vue": "^3.5.32"
+    "vue": "^3.5.47"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^8.2.0",
-    "@types/node": "^22.20.5",
+    "@antfu/eslint-config": "^10.0.0",
+    "@types/node": "^24.19.5",
     "@types/sortablejs": "^1.15.9",
-    "eslint": "^10.2.1",
+    "eslint": "^10.16.0",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.3",
-    "vue-tsc": "^3.3.11"
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

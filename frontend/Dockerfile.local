@@ -4,7 +4,7 @@ FROM node:24-alpine AS develop
 WORKDIR /app
 
 # Enable corepack to use pnpm without a separate install step
-RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
+RUN corepack enable && corepack prepare pnpm@10.34.10 --activate
 
 # Copy only dependency files first (layer cache: rebuilds only when these change)
 COPY package.json pnpm-lock.yaml .npmrc ./

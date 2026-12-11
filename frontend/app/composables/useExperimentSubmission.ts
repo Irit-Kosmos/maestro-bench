@@ -49,7 +49,9 @@ export function useExperimentSubmission() {
         const created = result.data as { id: number, status?: string }
         await putInStudies('experiment', created.id, studyIds)
         // A workspace already running as many experiments as it may queues the new one
-        ok(created.status === 'queued' ? 'Experiment queued' : 'Experiment started')
+        ok(created.status === 'queued'
+          ? 'Experiment queued'
+          : 'Experiment started')
         // Land on the run itself: its progress is live there
         await navigateTo(`/experiments/${created.id}`)
         return { success: true }
@@ -82,7 +84,8 @@ export function useExperimentSubmission() {
 
   // Back to where the person came from; a page opened directly has nowhere to go back to
   async function handleCancel() {
-    if (router.options.history.state.back)
+    // The router keeps the previous entry in the browser's history state
+    if (window.history.state?.back)
       router.back()
     else
       await navigateTo('/experiments')

@@ -25,13 +25,19 @@
  * first fetch of a key takes what is kept: `refresh()` (after a change, a run that ended) always asks the API.
  * What is kept belongs to one workspace or one public link: `cache-scope.client.ts` clears it when that changes.
  */
-export const useMyLazyFetch: typeof useLazyFetch = (request, opts?) => {
+type LazyFetchRequest = Parameters<typeof useLazyFetch>[0]
+type LazyFetchOptions = Exclude<Parameters<typeof useLazyFetch>[1], string>
+
+// `useLazyFetch` is overloaded: its parameters can't be inferred from its type, so they are typed here
+export const useMyLazyFetch = ((request: LazyFetchRequest, opts?: LazyFetchOptions) => {
   const nuxtApp = useNuxtApp()
   const asyncData = useLazyFetch(request, {
     // `$api` knows the backend's URL, sends the session cookie and the CSRF token
     $fetch: nuxtApp.$api,
     // A custom `getCachedData` also keeps the data once no component uses it any more
-    getCachedData: (key, app, ctx) => ctx.cause === 'initial' ? app.payload.data[key] ?? undefined : undefined,
+    getCachedData: (key, app, ctx) => ctx.cause === 'initial'
+      ? app.payload.data[key] ?? undefined
+      : undefined,
     ...opts,
   } as Parameters<typeof useLazyFetch>[1])
 
@@ -39,4 +45,4 @@ export const useMyLazyFetch: typeof useLazyFetch = (request, opts?) => {
   if (opts?.immediate !== false && asyncData.data.value != null)
     asyncData.refresh({ dedupe: 'defer' })
   return asyncData
-}
+}) as typeof useLazyFetch
