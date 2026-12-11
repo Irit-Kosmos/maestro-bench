@@ -89,15 +89,22 @@ async function removeKey() {
 // The visible button text with the provider appended: the same word is repeated on every row
 function keyActionLabel(p: ProviderStatus): string {
   const name = providerLabel(p.provider)
-  return p.source === 'workspace' ? `Replace ${name} key` : `Set key for ${name}`
+  return p.source === 'workspace'
+    ? `Replace ${name} key`
+    : `Set key for ${name}`
 }
 
 function statusText(p: ProviderStatus): string {
   if (p.source === 'workspace')
     return `Workspace key ····${p.key_hint ?? ''}`
-  if (p.source === 'instance')
-    return p.kind === 'url' ? 'Instance URL' : 'Instance key'
-  return p.kind === 'url' ? 'URL not set' : 'Key not set'
+  if (p.source === 'instance') {
+    return p.kind === 'url'
+      ? 'Instance URL'
+      : 'Instance key'
+  }
+  return p.kind === 'url'
+    ? 'URL not set'
+    : 'Key not set'
 }
 
 const readyCount = computed(() => (providers.value ?? []).filter(p => p.configured).length)

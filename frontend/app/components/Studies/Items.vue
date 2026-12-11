@@ -71,9 +71,29 @@ const columns = [
     width: 160,
     formatter: (_: unknown, row: Row) => row.dataset_name || '—',
   },
-  { key: 'execution_count', label: 'Executions', width: 104, class: figureClass, formatter: (count: number) => count ? String(count) : '—' },
-  { key: 'total_tokens', label: 'Tokens', width: 80, class: figureClass, formatter: (tokens: number | null) => formatTokens(tokens) },
-  { key: 'total_cost_usd', label: 'Cost', width: 88, class: figureClass, formatter: (cost: number | null) => formatCost(cost) },
+  {
+    key: 'execution_count',
+    label: 'Executions',
+    width: 104,
+    class: figureClass,
+    formatter: (count: number) => count
+      ? String(count)
+      : '—',
+  },
+  {
+    key: 'total_tokens',
+    label: 'Tokens',
+    width: 80,
+    class: figureClass,
+    formatter: (tokens: number | null) => formatTokens(tokens),
+  },
+  {
+    key: 'total_cost_usd',
+    label: 'Cost',
+    width: 88,
+    class: figureClass,
+    formatter: (cost: number | null) => formatCost(cost),
+  },
   { key: 'added_at', label: 'Added', width: 112 },
 ]
 
@@ -116,7 +136,9 @@ async function remove(items: StudyItem[]) {
   try {
     for (const item of items)
       await removeItem(props.study.id, item.kind, item.item_id)
-    ok(items.length === 1 ? 'Removed from the study' : `${items.length} items removed from the study`, { description: 'They were not deleted.' })
+    ok(items.length === 1
+      ? 'Removed from the study'
+      : `${items.length} items removed from the study`, { description: 'They were not deleted.' })
   }
   catch (error) {
     fail('Couldn’t remove it from the study', apiErrorMessage(error))

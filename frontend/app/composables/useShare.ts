@@ -27,5 +27,8 @@ export function useShare() {
   const route = useRoute()
   const token = computed(() => shareOfPath(route.path))
 
-  return { token, isShared: computed(() => token.value !== null) }
+  return {
+    token,
+    isShared: computed(() => token.value !== null),
+  }
 }

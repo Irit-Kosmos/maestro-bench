@@ -40,12 +40,21 @@ const errors = computed(() => paramDraftErrors(drafts.value, props.takenNames))
 const focusKey = shallowRef<number | null>(null)
 
 function update(key: number, change: Partial<ParamDraft>) {
-  drafts.value = drafts.value.map(d => d.key === key ? { ...d, ...change } : d)
+  drafts.value = drafts.value.map(d => d.key === key
+    ? {
+        ...d,
+        ...change,
+      }
+    : d)
 }
 
 function setType(draft: ParamDraft, type: ParamType) {
   // A boolean has no empty value: the switch starts off
-  const text = type === 'boolean' ? (draft.text === 'true' ? 'true' : 'false') : draft.text
+  const text = type === 'boolean'
+    ? (draft.text === 'true'
+        ? 'true'
+        : 'false')
+    : draft.text
   update(draft.key, { type, text })
 }
 

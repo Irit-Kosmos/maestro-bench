@@ -35,7 +35,9 @@ const bars = computed(() => {
   const peak = Math.max(...props.values, 0)
   return props.values.map((value, i) => ({
     // Slices with nothing keep a hairline, so the time axis stays visible
-    height: value > 0 ? `${Math.max(8, (value / peak) * 100)}%` : '1px',
+    height: value > 0
+      ? `${Math.max(8, (value / peak) * 100)}%`
+      : '1px',
     empty: value <= 0,
     label: props.labels?.[i],
   }))

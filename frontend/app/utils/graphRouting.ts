@@ -100,7 +100,9 @@ function labelOn(points: readonly GraphPoint[]): GraphPoint {
   if (horizontal)
     return midpoint(horizontal.a, horizontal.b)
   const vertical = runs.filter(r => r.a.x === r.b.x).sort((p, q) => Math.abs(q.b.y - q.a.y) - Math.abs(p.b.y - p.a.y))[0]
-  return vertical ? midpoint(vertical.a, vertical.b) : midpoint(points[0]!, points[points.length - 1]!)
+  return vertical
+    ? midpoint(vertical.a, vertical.b)
+    : midpoint(points[0]!, points[points.length - 1]!)
 }
 
 function arrowAt(end: GraphPoint): string {
@@ -114,13 +116,23 @@ function route(start: GraphPoint, end: GraphPoint, level: number, side: number, 
   // The target is level with the source or above it: no room for runs, so it swings out and back
   if (dy < RADIUS * 2) {
     const { d, label } = edgePath(start, end)
-    return { d, arrow: arrowAt(end), label, points: [] }
+    return {
+      d,
+      arrow: arrowAt(end),
+      label,
+      points: [],
+    }
   }
 
   const busY = Math.min(Math.max(end.y - (BUS_BASE + level * BUS_STEP), start.y + 20), end.y - 12)
   const direct = Math.abs(end.x - start.x) < 0.5
     ? [start, end]
-    : [start, { x: start.x, y: busY }, { x: end.x, y: busY }, end]
+    : [
+        start,
+        { x: start.x, y: busY },
+        { x: end.x, y: busY },
+        end,
+      ]
 
   let points = direct
   if (blocked(direct, obstacles)) {
@@ -128,12 +140,21 @@ function route(start: GraphPoint, end: GraphPoint, level: number, side: number, 
     const y1 = start.y + 18
     const bus = Math.max(busY, y1 + 12)
     const spanned = obstacles.filter(o => o.y + o.height > start.y && o.y < end.y)
-    const cost = (lane: number) => Math.abs(lane - start.x) + Math.abs(lane - end.x) + (side * (lane - end.x) < 0 ? 1000 : 0)
+    const cost = (lane: number) => Math.abs(lane - start.x) + Math.abs(lane - end.x) + (side * (lane - end.x) < 0
+      ? 1000
+      : 0)
     const lanes = spanned.flatMap(o => [o.x - LANE_GAP, o.x + o.width + LANE_GAP])
     const around = lanes
       .map(lane => ({
         lane,
-        points: [start, { x: start.x, y: y1 }, { x: lane, y: y1 }, { x: lane, y: bus }, { x: end.x, y: bus }, end],
+        points: [
+          start,
+          { x: start.x, y: y1 },
+          { x: lane, y: y1 },
+          { x: lane, y: bus },
+          { x: end.x, y: bus },
+          end,
+        ],
       }))
       .filter(c => !blocked(c.points, obstacles))
       .sort((p, q) => cost(p.lane) - cost(q.lane))[0]
@@ -141,7 +162,12 @@ function route(start: GraphPoint, end: GraphPoint, level: number, side: number, 
       points = around.points
   }
 
-  return { d: rounded(points), arrow: arrowAt(end), label: labelOn(points), points }
+  return {
+    d: rounded(points),
+    arrow: arrowAt(end),
+    label: labelOn(points),
+    points,
+  }
 }
 
 /**
@@ -158,14 +184,20 @@ export function routeEdges(
   const valid = links.filter(l => shown(l.source) && shown(l.target))
 
   const incoming = new Map<string, RouteLink[]>()
-  for (const link of valid)
-    incoming.set(link.target, [...incoming.get(link.target) ?? [], link])
+  for (const link of valid) {
+    incoming.set(link.target, [
+      ...incoming.get(link.target) ?? [],
+      link,
+    ])
+  }
 
   for (const [targetId, list] of incoming) {
     const target = shown(targetId)!
     // Entry points follow the order of the sources, so edges do not cross on the way in
     const sorted = [...list].sort((a, b) => centerX(shown(a.source)!) - centerX(shown(b.source)!) || a.id.localeCompare(b.id))
-    const spread = sorted.length > 1 ? Math.min(SPREAD, (target.width - 56) / (sorted.length - 1)) : 0
+    const spread = sorted.length > 1
+      ? Math.min(SPREAD, (target.width - 56) / (sorted.length - 1))
+      : 0
     const entries = sorted.map((link, i) => ({ link, x: centerX(target) + (i - (sorted.length - 1) / 2) * spread }))
 
     // Each side stacks its runs so that the entry nearest the centre runs highest: a run never cuts across another's drop
@@ -177,13 +209,18 @@ export function routeEdges(
 
     for (const { link, x } of entries) {
       const from = shown(link.source)!
-      const start = { x: centerX(from), y: from.y + from.height }
+      const start = {
+        x: centerX(from),
+        y: from.y + from.height,
+      }
       const end = { x, y: target.y - ARROW_GAP }
       const obstacles = ids
         .filter(id => id !== link.source && id !== link.target)
         .flatMap((id) => {
           const rect = settled(id)
-          return rect ? [rect] : []
+          return rect
+            ? [rect]
+            : []
         })
       routes.set(link.id, route(start, end, level.get(link.id) ?? 0, Math.sign(Math.round(x - centerX(target))), obstacles))
     }

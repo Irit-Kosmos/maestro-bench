@@ -57,15 +57,41 @@ describe('dateFilter', () => {
   })
 
   it('offers the windows that exist, narrowest first, with older last', () => {
-    const items = [{ at: ago(120 * DAY) }, { at: ago(3 * DAY) }]
-    const [definition] = buildFilterDefinitions(items, [dateFilter<{ at: string }>(item => item.at)])
-    expect(definition!.options.map(option => option.label)).toEqual(['Last 7 days', 'Last 30 days', 'Last 90 days', 'Older than 90 days'])
+    const items = [
+      {
+        at: ago(120 * DAY),
+      },
+      {
+        at: ago(3 * DAY),
+      },
+    ]
+    const [definition] = buildFilterDefinitions(items, [
+      dateFilter<{ at: string }>(item => item.at),
+    ])
+    expect(definition!.options.map(option => option.label)).toEqual([
+      'Last 7 days',
+      'Last 30 days',
+      'Last 90 days',
+      'Older than 90 days',
+    ])
   })
 
   it('keeps the items inside the picked window', () => {
     const spec = dateFilter<{ at: string }>(item => item.at)
-    const items = [{ at: ago(3 * DAY) }, { at: ago(120 * DAY) }]
-    const state = { [spec.key]: { mode: 'include' as const, values: ['week'] } }
+    const items = [
+      {
+        at: ago(3 * DAY),
+      },
+      {
+        at: ago(120 * DAY),
+      },
+    ]
+    const state = {
+      [spec.key]: {
+        mode: 'include' as const,
+        values: ['week'],
+      },
+    }
     expect(items.filter(item => matchesSpecs(item, [spec], state))).toEqual([items[0]])
   })
 
@@ -76,13 +102,28 @@ describe('dateFilter', () => {
 
 describe('statusFilter', () => {
   it('lists statuses in the order a run goes through them, with a label', () => {
-    const items = [{ s: 'failed' }, { s: 'pending' }, { s: 'completed' }, { s: 'failed' }]
-    const [definition] = buildFilterDefinitions(items, [statusFilter<{ s: string }>(item => item.s)])
-    expect(definition!.options.map(option => [option.label, option.count])).toEqual([['Pending', 1], ['Completed', 1], ['Failed', 2]])
+    const items = [
+      { s: 'failed' },
+      { s: 'pending' },
+      { s: 'completed' },
+      { s: 'failed' },
+    ]
+    const [definition] = buildFilterDefinitions(items, [
+      statusFilter<{ s: string }>(item => item.s),
+    ])
+    expect(definition!.options.map(option => [option.label, option.count])).toEqual([
+      ['Pending', 1],
+      ['Completed', 1],
+      ['Failed', 2],
+    ])
   })
 
   it('still shows a status it does not know', () => {
-    const [definition] = buildFilterDefinitions([{ s: 'weird' }], [statusFilter<{ s: string }>(item => item.s)])
+    const [definition] = buildFilterDefinitions([
+      { s: 'weird' },
+    ], [
+      statusFilter<{ s: string }>(item => item.s),
+    ])
     expect(definition!.options[0]!.label).toBe('weird')
   })
 })
@@ -106,11 +147,17 @@ describe('runsFilter', () => {
   })
 
   it('has nothing to say when the count is unknown', () => {
-    expect(buildFilterDefinitions([{ runs: null }], [spec])).toEqual([])
+    expect(buildFilterDefinitions([
+      { runs: null },
+    ], [spec])).toEqual([])
   })
 
   it('lists the options in that order', () => {
-    const [definition] = buildFilterDefinitions([{ runs: 2 }, { runs: 0 }, { runs: 1 }], [spec])
+    const [definition] = buildFilterDefinitions([
+      { runs: 2 },
+      { runs: 0 },
+      { runs: 1 },
+    ], [spec])
     expect(definition!.options.map(option => option.label)).toEqual(['Never run', 'Run once', 'Run several times'])
   })
 })
@@ -121,14 +168,25 @@ describe('failuresFilter', () => {
 
   it('separates the latest runs that went wrong from the clean ones', () => {
     const items: Item[] = [
-      { latest: { status: 'completed', rows_failed: 3 } },
-      { latest: { status: 'failed', rows_failed: 0 } },
-      { latest: { status: 'completed', rows_failed: 0 } },
+      {
+        latest: { status: 'completed', rows_failed: 3 },
+      },
+      {
+        latest: { status: 'failed', rows_failed: 0 },
+      },
+      {
+        latest: { status: 'completed', rows_failed: 0 },
+      },
       // Cancelling is a choice, not a failure
-      { latest: { status: 'cancelled', rows_failed: 2 } },
+      {
+        latest: { status: 'cancelled', rows_failed: 2 },
+      },
     ]
     const [definition] = buildFilterDefinitions(items, [spec])
-    expect(definition!.options.map(option => [option.label, option.count])).toEqual([['Failed or with failed rows', 2], ['No failures', 2]])
+    expect(definition!.options.map(option => [option.label, option.count])).toEqual([
+      ['Failed or with failed rows', 2],
+      ['No failures', 2],
+    ])
   })
 
   it('does not call an experiment without execution clean', () => {
@@ -136,8 +194,20 @@ describe('failuresFilter', () => {
   })
 
   it('keeps the items whose latest run went wrong', () => {
-    const items: Item[] = [{ latest: { status: 'failed', rows_failed: 0 } }, { latest: { status: 'completed', rows_failed: 0 } }]
-    const state = { [spec.key]: { mode: 'include' as const, values: ['failed'] } }
+    const items: Item[] = [
+      {
+        latest: { status: 'failed', rows_failed: 0 },
+      },
+      {
+        latest: { status: 'completed', rows_failed: 0 },
+      },
+    ]
+    const state = {
+      [spec.key]: {
+        mode: 'include' as const,
+        values: ['failed'],
+      },
+    }
     expect(items.filter(item => matchesSpecs(item, [spec], state))).toEqual([items[0]])
   })
 })
@@ -146,17 +216,33 @@ describe('tagsFilter', () => {
   interface Item { tags: { id: number, name: string, color: 'red' | 'blue' }[] }
   const red = { id: 1, name: 'extraction', color: 'red' as const }
   const blue = { id: 2, name: 'paper', color: 'blue' as const }
-  const items: Item[] = [{ tags: [red, blue] }, { tags: [blue] }, { tags: [] }]
+  const items: Item[] = [
+    {
+      tags: [red, blue],
+    },
+    {
+      tags: [blue],
+    },
+    { tags: [] },
+  ]
   const spec = tagsFilter<Item>(item => item.tags)
 
   it('offers the tags that exist, with their colour and how many items carry them', () => {
     const [definition] = buildFilterDefinitions(items, [spec])
-    expect(definition!.options.map(option => [option.label, option.count])).toEqual([['extraction', 1], ['paper', 2]])
+    expect(definition!.options.map(option => [option.label, option.count])).toEqual([
+      ['extraction', 1],
+      ['paper', 2],
+    ])
     expect(definition!.options.every(option => option.dot?.startsWith('bg-'))).toBe(true)
   })
 
   it('keeps the items carrying any, or every, picked tag', () => {
-    const pick = (mode: 'include' | 'all') => items.filter(item => matchesSpecs(item, [spec], { tags: { mode, values: ['extraction', 'paper'] } }))
+    const pick = (mode: 'include' | 'all') => items.filter(item => matchesSpecs(item, [spec], {
+      tags: {
+        mode,
+        values: ['extraction', 'paper'],
+      },
+    }))
     expect(pick('include')).toHaveLength(2)
     expect(pick('all')).toEqual([items[0]])
   })
@@ -164,9 +250,24 @@ describe('tagsFilter', () => {
 
 describe('filterByTag', () => {
   it('filters on that tag alone, whatever was picked before', () => {
-    const state = filterByTag({ tags: { mode: 'all', values: ['a', 'b'] }, status: { mode: 'include', values: ['failed'] } }, 'c')
-    expect(state.tags).toEqual({ mode: 'include', values: ['c'] })
-    expect(state.status).toEqual({ mode: 'include', values: ['failed'] })
+    const state = filterByTag({
+      tags: {
+        mode: 'all',
+        values: ['a', 'b'],
+      },
+      status: {
+        mode: 'include',
+        values: ['failed'],
+      },
+    }, 'c')
+    expect(state.tags).toEqual({
+      mode: 'include',
+      values: ['c'],
+    })
+    expect(state.status).toEqual({
+      mode: 'include',
+      values: ['failed'],
+    })
   })
 
   it('lifts the filter when that tag is already the only one', () => {
@@ -178,20 +279,38 @@ describe('filterByTag', () => {
 describe('authorFilter', () => {
   const alice = { id: 1, display_name: 'Alice', avatar_url: null }
   const bob = { id: 2, display_name: 'Bob', avatar_url: null }
-  const items = [{ author: bob }, { author: alice }, { author: alice }, { author: null }]
+  const items = [
+    { author: bob },
+    { author: alice },
+    { author: alice },
+    { author: null },
+  ]
   const spec = authorFilter<typeof items[number]>(item => item.author)
 
   it('offers the people who made something, by name, with how many items each', () => {
     const [definition] = buildFilterDefinitions(items, [spec])
-    expect(definition!.options.map(option => [option.label, option.count])).toEqual([['Alice', 2], ['Bob', 1]])
+    expect(definition!.options.map(option => [option.label, option.count])).toEqual([
+      ['Alice', 2],
+      ['Bob', 1],
+    ])
   })
 
   it('keeps the items of the people picked, and not those nobody is known to have made', () => {
-    const kept = items.filter(item => matchesSpecs(item, [spec], { author: { mode: 'include', values: [alice.id] } }))
-    expect(kept).toEqual([{ author: alice }, { author: alice }])
+    const kept = items.filter(item => matchesSpecs(item, [spec], {
+      author: {
+        mode: 'include',
+        values: [alice.id],
+      },
+    }))
+    expect(kept).toEqual([
+      { author: alice },
+      { author: alice },
+    ])
   })
 
   it('is left out when nobody is known to have made anything', () => {
-    expect(buildFilterDefinitions([{ author: null }], [spec])).toEqual([])
+    expect(buildFilterDefinitions([
+      { author: null },
+    ], [spec])).toEqual([])
   })
 })

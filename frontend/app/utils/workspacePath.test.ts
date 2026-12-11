@@ -75,14 +75,30 @@ describe('unscopedRoutePath', () => {
 })
 
 describe('isWorkspaceApiPath', () => {
-  it.each(['/experiments', '/experiments/3?x=1', '/providers', '/events', '/dashboard?range=7d'])(
+  it.each([
+    '/experiments',
+    '/experiments/3?x=1',
+    '/providers',
+    '/events',
+    '/dashboard?range=7d',
+  ])(
     '%s lives in a workspace',
     (path) => {
       expect(isWorkspaceApiPath(path)).toBe(true)
     },
   )
 
-  it.each(['/auth/me', '/auth/logout', '/workspaces', '/workspaces/a/tags', '/workspaces?x=1', '/invitations/abc', '/health', '/admin/accounts', '/admin/visibility'])(
+  it.each([
+    '/auth/me',
+    '/auth/logout',
+    '/workspaces',
+    '/workspaces/a/tags',
+    '/workspaces?x=1',
+    '/invitations/abc',
+    '/health',
+    '/admin/accounts',
+    '/admin/visibility',
+  ])(
     '%s does not',
     (path) => {
       expect(isWorkspaceApiPath(path)).toBe(false)

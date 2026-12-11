@@ -41,7 +41,12 @@ const draft = shallowRef('')
 const parsed = computed(() => {
   if (draft.value.trim() === '')
     return null
-  return props.type ? parseParamText(props.type, draft.value) : { ok: true as const, value: inferParamValue(draft.value) }
+  return props.type
+    ? parseParamText(props.type, draft.value)
+    : {
+        ok: true as const,
+        value: inferParamValue(draft.value),
+      }
 })
 
 function taken(value: JsonValue) {
@@ -54,7 +59,9 @@ const error = computed(() => {
     return null
   if (!parsed.value.ok)
     return parsed.value.error
-  return taken(parsed.value.value) ? 'Already in the list' : null
+  return taken(parsed.value.value)
+    ? 'Already in the list'
+    : null
 })
 
 function commit() {

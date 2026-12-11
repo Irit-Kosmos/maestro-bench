@@ -41,16 +41,22 @@ const props = withDefaults(defineProps<Props>(), {
 // The text cut into plain runs and variable placeholders, so the placeholders can be marked up
 const segments = computed<PlaceholderSegment[]>(() => props.type === 'code'
   ? splitPlaceholders(props.content, props.variables)
-  : [{ text: props.content }])
+  : [
+      { text: props.content },
+    ])
 
 function markClass(placeholder: Placeholder) {
   if (!placeholder.declared)
     return 'bg-warning/15 text-warning underline decoration-wavy underline-offset-2'
-  return placeholder.name === props.active ? 'bg-primary/25 text-primary-700 dark:text-primary' : 'bg-primary/10 text-primary-700 dark:text-primary'
+  return placeholder.name === props.active
+    ? 'bg-primary/25 text-primary-700 dark:text-primary'
+    : 'bg-primary/10 text-primary-700 dark:text-primary'
 }
 
 function markTitle(placeholder: Placeholder) {
-  return placeholder.declared ? undefined : `${placeholder.name} is not declared as a variable`
+  return placeholder.declared
+    ? undefined
+    : `${placeholder.name} is not declared as a variable`
 }
 </script>
 

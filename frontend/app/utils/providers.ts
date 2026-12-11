@@ -50,9 +50,24 @@ const PROVIDERS: Record<string, KnownProvider> = {
   // Simple Icons (CC0), single colour: it follows the text colour, so it needs no dark-mode flip
   ollama: { label: 'Ollama', icon: 'i-custom-ollama', mono: false },
   // Supported by the backend but without any logo
-  groq: { label: 'Groq', icon: 'i-ph-lightning-bold', mono: false, generic: true },
-  openrouter: { label: 'OpenRouter', icon: 'i-ph-path-bold', mono: false, generic: true },
-  other: { label: 'Other', icon: 'i-ph-cube-bold', mono: false, generic: true },
+  groq: {
+    label: 'Groq',
+    icon: 'i-ph-lightning-bold',
+    mono: false,
+    generic: true,
+  },
+  openrouter: {
+    label: 'OpenRouter',
+    icon: 'i-ph-path-bold',
+    mono: false,
+    generic: true,
+  },
+  other: {
+    label: 'Other',
+    icon: 'i-ph-cube-bold',
+    mono: false,
+    generic: true,
+  },
 }
 
 const ALIASES: Record<string, string> = {
@@ -98,6 +113,24 @@ export function compareProviders(a: string, b: string): number {
 }
 
 /** The choices of a provider field: the providers the backend can call, plus a catch-all */
-export const PROVIDER_OPTIONS = ['openai', 'anthropic', 'google', 'mistral', 'deepseek', 'groq', 'together', 'xai', 'cerebras', 'perplexity', 'openrouter', 'ollama', 'other']
+export const PROVIDER_OPTIONS = [
+  'openai',
+  'anthropic',
+  'google',
+  'mistral',
+  'deepseek',
+  'groq',
+  'together',
+  'xai',
+  'cerebras',
+  'perplexity',
+  'openrouter',
+  'ollama',
+  'other',
+]
   .toSorted(compareProviders)
-  .map(value => ({ value, label: providerLabel(value), icon: providerMeta(value).icon }))
+  .map(value => ({
+    value,
+    label: providerLabel(value),
+    icon: providerMeta(value).icon,
+  }))

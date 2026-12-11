@@ -67,7 +67,11 @@ type Row = { kind: 'study', study: Study } | { kind: 'create' }
 // What the arrow keys walk through: the matches, then the offer to create what was typed
 const rows = computed<Row[]>(() => [
   ...matches.value.map((study): Row => ({ kind: 'study', study })),
-  ...(canCreate.value ? [{ kind: 'create' } as const] : []),
+  ...(canCreate.value
+    ? [
+        { kind: 'create' } as const,
+      ]
+    : []),
 ])
 
 watch(query, () => {

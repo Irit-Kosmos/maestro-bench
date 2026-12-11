@@ -30,7 +30,10 @@ describe('normalizeTagName', () => {
 })
 
 describe('findTag', () => {
-  const tags = [tag('Extraction'), tag('paper fig 3')]
+  const tags = [
+    tag('Extraction'),
+    tag('paper fig 3'),
+  ]
 
   it('ignores case and spacing', () => {
     expect(findTag(tags, ' extraction ')).toBe(tags[0])
@@ -44,10 +47,20 @@ describe('findTag', () => {
 })
 
 describe('matchTags', () => {
-  const tags = [tag('classification'), tag('class-imbalance'), tag('extraction'), tag('subclass')]
+  const tags = [
+    tag('classification'),
+    tag('class-imbalance'),
+    tag('extraction'),
+    tag('subclass'),
+  ]
 
   it('lists every tag by name for an empty query', () => {
-    expect(matchTags(tags, '').map(t => t.name)).toEqual(['class-imbalance', 'classification', 'extraction', 'subclass'])
+    expect(matchTags(tags, '').map(t => t.name)).toEqual([
+      'class-imbalance',
+      'classification',
+      'extraction',
+      'subclass',
+    ])
   })
 
   it('puts the tags that start with the query before the ones that contain it', () => {
@@ -88,8 +101,26 @@ describe('tagDot', () => {
 
 describe('tagCoverage', () => {
   it('counts the items carrying each tag', () => {
-    const items = [{ tags: [{ id: 1 }, { id: 2 }] }, { tags: [{ id: 2 }] }, { tags: [] }]
-    expect([...tagCoverage(items)]).toEqual([[1, 1], [2, 2]])
+    const items = [
+      {
+        tags: [
+          { id: 1 },
+          { id: 2 },
+        ],
+      },
+      {
+        tags: [
+          { id: 2 },
+        ],
+      },
+      { tags: [] },
+    ]
+    expect([
+      ...tagCoverage(items),
+    ]).toEqual([
+      [1, 1],
+      [2, 2],
+    ])
   })
 
   it('has nothing for no items', () => {

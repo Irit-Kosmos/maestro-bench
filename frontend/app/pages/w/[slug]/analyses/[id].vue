@@ -36,7 +36,9 @@ const { data: analysis, pending, error, refresh: refreshAnalysis } = await useMy
   () => `/analyses/${analysisId.value}`,
 )
 
-useSeoMeta({ title: computed(() => analysis.value?.name ?? 'Analysis') })
+useSeoMeta({
+  title: computed(() => analysis.value?.name ?? 'Analysis'),
+})
 useBreadcrumbLabel(() => analysis.value?.name)
 
 const result = ref<AnalysisResult | null>(null)
@@ -71,7 +73,13 @@ function openEditor() {
   if (!analysis.value)
     return
   const { name, description, config, runs, tags } = analysis.value
-  draft.value = structuredClone({ name, description, config, runs, tag_ids: tags.map(tag => tag.id) })
+  draft.value = structuredClone({
+    name,
+    description,
+    config,
+    runs,
+    tag_ids: tags.map(tag => tag.id),
+  })
   showEditor.value = true
 }
 

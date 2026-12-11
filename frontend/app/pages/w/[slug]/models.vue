@@ -72,7 +72,9 @@ function emptyForm(): ModelFormValues {
 
 // An emptied number field may hold '' rather than null
 function temperatureOrNull(value: number | string | null): number | null {
-  return value === null || value === '' ? null : Number(value)
+  return value === null || value === ''
+    ? null
+    : Number(value)
 }
 
 const createForm = ref<ModelFormValues>(emptyForm())
@@ -119,11 +121,15 @@ async function handleCreateModel() {
       await refresh()
     }
     else {
-      showCreateError('Model', typeof result.error === 'string' ? result.error : undefined)
+      showCreateError('Model', typeof result.error === 'string'
+        ? result.error
+        : undefined)
     }
   }
   catch (error) {
-    showCreateError('Model', error instanceof Error ? error.message : undefined)
+    showCreateError('Model', error instanceof Error
+      ? error.message
+      : undefined)
   }
   finally {
     isCreating.value = false
@@ -158,11 +164,15 @@ async function handleUpdateModel() {
       await refresh()
     }
     else {
-      showUpdateError('Model', typeof result.error === 'string' ? result.error : undefined)
+      showUpdateError('Model', typeof result.error === 'string'
+        ? result.error
+        : undefined)
     }
   }
   catch (error) {
-    showUpdateError('Model', error instanceof Error ? error.message : undefined)
+    showUpdateError('Model', error instanceof Error
+      ? error.message
+      : undefined)
   }
   finally {
     isUpdating.value = false
@@ -176,12 +186,16 @@ async function handleToggleStatus(model: Model) {
     const result = await toggleStatus(model.id)
     if (!result.success) {
       model.is_active = !model.is_active
-      showUpdateError('Model status', typeof result.error === 'string' ? result.error : undefined)
+      showUpdateError('Model status', typeof result.error === 'string'
+        ? result.error
+        : undefined)
     }
   }
   catch (error) {
     model.is_active = !model.is_active
-    showUpdateError('Model status', error instanceof Error ? error.message : undefined)
+    showUpdateError('Model status', error instanceof Error
+      ? error.message
+      : undefined)
   }
 }
 
@@ -204,11 +218,15 @@ async function handleDeleteModel() {
       await refresh()
     }
     else {
-      showDeleteError('Model', typeof result.error === 'string' ? result.error : undefined)
+      showDeleteError('Model', typeof result.error === 'string'
+        ? result.error
+        : undefined)
     }
   }
   catch (error) {
-    showDeleteError('Model', error instanceof Error ? error.message : undefined)
+    showDeleteError('Model', error instanceof Error
+      ? error.message
+      : undefined)
   }
   finally {
     isDeleting.value = false

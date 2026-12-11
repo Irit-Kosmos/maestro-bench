@@ -46,8 +46,12 @@ function onTabKeydown(event: KeyboardEvent) {
     return
   const last = tabs.length - 1
   const targets: Record<string, number> = {
-    ArrowDown: index === last ? 0 : index + 1,
-    ArrowUp: index === 0 ? last : index - 1,
+    ArrowDown: index === last
+      ? 0
+      : index + 1,
+    ArrowUp: index === 0
+      ? last
+      : index - 1,
     Home: 0,
     End: last,
   }

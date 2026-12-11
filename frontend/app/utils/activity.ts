@@ -42,7 +42,9 @@ function carriesOn(last: StudyActivityEvent, next: StudyActivityEvent): boolean 
   if (next.type === 'item_added' && next.actor?.id !== last.actor?.id)
     return false
   const gap = Math.abs(time(last) - time(next))
-  return gap <= (next.type === 'item_added' ? ADDED_GAP_MS : COMPLETED_GAP_MS)
+  return gap <= (next.type === 'item_added'
+    ? ADDED_GAP_MS
+    : COMPLETED_GAP_MS)
 }
 
 /**
@@ -96,7 +98,11 @@ export function describeRun(events: readonly StudyActivityEvent[]): string {
   }
   const parts = [...counts].map(([kind, count]) => {
     const meta = ITEM_KINDS[kind as keyof typeof ITEM_KINDS]
-    return `${count} ${(count === 1 ? meta.label : meta.plural).toLowerCase()}`
+    return `${count} ${(count === 1
+      ? meta.label
+      : meta.plural).toLowerCase()}`
   })
-  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? '')
+  return parts.length > 1
+    ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+    : (parts[0] ?? '')
 }

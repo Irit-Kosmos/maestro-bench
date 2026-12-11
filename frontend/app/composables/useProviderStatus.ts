@@ -33,7 +33,9 @@ export function useProviderStatus() {
 
   /** Known, and with neither a workspace key nor an instance key (a URL provider is "configured" once its URL is set) */
   function lacksCredentials(provider: string | null | undefined) {
-    const status = provider ? byKey.value[providerMeta(provider).key] : undefined
+    const status = provider
+      ? byKey.value[providerMeta(provider).key]
+      : undefined
     return !!status && !status.configured
   }
 

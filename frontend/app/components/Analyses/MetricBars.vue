@@ -126,7 +126,11 @@ function rank(b: Bar) {
 function tooltip(b: Bar) {
   const r = rank(b)
   const rankLabel = r
-    ? `<span class="${r.position === 1 ? 'text-success' : 'text-muted'} tabular-nums">${r.position === 1 ? 'Best' : `${r.position} / ${r.total}`}</span>`
+    ? `<span class="${r.position === 1
+      ? 'text-success'
+      : 'text-muted'} tabular-nums">${r.position === 1
+      ? 'Best'
+      : `${r.position} / ${r.total}`}</span>`
     : ''
   const header = `<div class="flex items-center justify-between gap-6 pb-2 mb-2 border-b border-default">
       <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-highlighted min-w-0"><span class="shrink-0">${ICONS.run}</span><span class="truncate max-w-56">${escapeHtml(b.label)}</span></span>
@@ -149,7 +153,9 @@ function tooltip(b: Bar) {
       ${line(ICONS.value, escapeHtml(props.metric.label), formatMetric(b.value))}
       ${ci}
     </div>
-    ${props.metric.lower_is_better ? `<div class="mt-2 pt-2 border-t border-default text-muted">Lower is better</div>` : ''}
+    ${props.metric.lower_is_better
+      ? `<div class="mt-2 pt-2 border-t border-default text-muted">Lower is better</div>`
+      : ''}
   </div>`
 }
 

@@ -79,7 +79,9 @@ const totalSize = computed(() => virtualizer.value.getTotalSize())
 const selectAllState = computed<boolean | 'indeterminate'>(() => {
   if (!selected.value.size)
     return false
-  return displayedRows.value.every(row => selected.value.has(row.key)) ? true : 'indeterminate'
+  return displayedRows.value.every(row => selected.value.has(row.key))
+    ? true
+    : 'indeterminate'
 })
 
 function toggleSelectAll() {
@@ -105,7 +107,9 @@ const isNewRow = (row: EditorRow) => row.original === null
 function cellClass(row: EditorRow, header: string, index: number, col: number) {
   return [
     active.value.row === index && active.value.col === col && 'ring-1 ring-inset ring-inverted',
-    isNewRow(row) || props.editor.isCellChanged(row, header) ? 'bg-warning/10 before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-warning' : '',
+    isNewRow(row) || props.editor.isCellChanged(row, header)
+      ? 'bg-warning/10 before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-warning'
+      : '',
   ]
 }
 
@@ -157,7 +161,12 @@ function startEdit(index: number, col: number) {
     return
 
   setActive(index, col)
-  editing.value = { key: row.key, index, col, draft: cellText(row.values[header]) }
+  editing.value = {
+    key: row.key,
+    index,
+    col,
+    draft: cellText(row.values[header]),
+  }
 }
 
 watch(editing, async (edit) => {
@@ -277,8 +286,12 @@ function onKeydown(event: KeyboardEvent) {
 
 // Searching or deleting can leave the active row past the end
 watch(() => displayedRows.value.length, (length) => {
-  if (active.value.row >= length)
-    active.value = { row: Math.max(length - 1, 0), col: active.value.col }
+  if (active.value.row >= length) {
+    active.value = {
+      row: Math.max(length - 1, 0),
+      col: active.value.col,
+    }
+  }
 })
 
 const editorStyle = computed(() => {

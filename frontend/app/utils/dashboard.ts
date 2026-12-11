@@ -43,12 +43,17 @@ export function relativeChange(current: number, previous: number | null | undefi
     return { kind: 'none' }
   if (previous === 0)
     return { kind: 'new' }
-  return { kind: 'change', percent: Math.round(((current - previous) / previous) * 100) }
+  return {
+    kind: 'change',
+    percent: Math.round(((current - previous) / previous) * 100),
+  }
 }
 
 /** Share of the rows that failed, 0 to 1; null while no row has gone through */
 export function failureRate(totals: Pick<DashboardTotals, 'rows_done' | 'rows_failed'>): number | null {
-  return totals.rows_done > 0 ? totals.rows_failed / totals.rows_done : null
+  return totals.rows_done > 0
+    ? totals.rows_failed / totals.rows_done
+    : null
 }
 
 // "0%", "3.2%", "12%": a rate that is not zero never reads as zero
@@ -58,5 +63,7 @@ export function formatRate(rate: number | null): string {
   const percent = rate * 100
   if (percent > 0 && percent < 0.1)
     return '<0.1%'
-  return `${percent >= 10 || Number.isInteger(percent) ? Math.round(percent) : percent.toFixed(1)}%`
+  return `${percent >= 10 || Number.isInteger(percent)
+    ? Math.round(percent)
+    : percent.toFixed(1)}%`
 }

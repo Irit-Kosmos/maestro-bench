@@ -31,7 +31,13 @@ export const DEFAULT_ANALYSIS_CONFIG: AnalysisConfig = {
   truth_column: '',
   output_path: '',
   value_type: 'numeric',
-  metrics: ['rmse', 'mae', 'pearson', 'spearman', 'bias'],
+  metrics: [
+    'rmse',
+    'mae',
+    'pearson',
+    'spearman',
+    'bias',
+  ],
   ignore_case: false,
   n_boot: 1000,
   confidence: 0.95,
@@ -66,7 +72,10 @@ export function useAnalyses() {
     $api<AnalysisResult>(`/analyses/${id}/results`)
 
   const computeAnalysis = (config: AnalysisConfig, runs: AnalysisRunRef[]) =>
-    $api<AnalysisResult>('/analyses/compute', { method: 'POST', body: { config, runs } })
+    $api<AnalysisResult>('/analyses/compute', {
+      method: 'POST',
+      body: { config, runs },
+    })
 
   const fetchExecutionFields = (executionId: number) =>
     $api<ExecutionFields>(`/executions/${executionId}/analysis-fields`)
@@ -88,5 +97,7 @@ export function useAnalyses() {
 /** Error message from a FastAPI error response, if any. */
 export function apiErrorMessage(error: unknown): string | undefined {
   const detail = (error as { data?: { detail?: unknown } })?.data?.detail
-  return typeof detail === 'string' ? detail : undefined
+  return typeof detail === 'string'
+    ? detail
+    : undefined
 }

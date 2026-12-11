@@ -41,7 +41,12 @@ export function useDatasets() {
       console.error('Error creating dataset:', error)
       // The API says what is wrong with the file (too large, not a CSV...)
       const detail = (error as { data?: { detail?: unknown } }).data?.detail
-      return { success: false as const, error: typeof detail === 'string' ? detail : undefined }
+      return {
+        success: false as const,
+        error: typeof detail === 'string'
+          ? detail
+          : undefined,
+      }
     }
   }
 
@@ -96,7 +101,9 @@ export function useDatasets() {
 
   // Agreement between columns that rate the same rows, computed from the saved file
   const fetchAgreement = (id: number, columns: string[]) =>
-    $api<DatasetAgreement>(`/datasets/${id}/agreement`, { query: { columns } })
+    $api<DatasetAgreement>(`/datasets/${id}/agreement`, {
+      query: { columns },
+    })
 
   // Get a single dataset by ID
   async function getDataset(id: number) {

@@ -69,15 +69,31 @@ export default defineAppConfig({
       warning: 'i-ph-warning-bold',
     },
     // Checked boxes stay neutral too: a selection is state, not an action
-    checkbox: { defaultVariants: { color: 'neutral' } },
+    checkbox: {
+      defaultVariants: { color: 'neutral' },
+    },
     // Text fields focus with a neutral ring: the brand hue is kept for actions, not for focus
-    input: { defaultVariants: { color: 'neutral' } },
-    inputMenu: { defaultVariants: { color: 'neutral' } },
-    inputNumber: { defaultVariants: { color: 'neutral' } },
-    inputTags: { defaultVariants: { color: 'neutral' } },
-    select: { defaultVariants: { color: 'neutral' } },
-    selectMenu: { defaultVariants: { color: 'neutral' } },
-    textarea: { defaultVariants: { color: 'neutral' } },
+    input: {
+      defaultVariants: { color: 'neutral' },
+    },
+    inputMenu: {
+      defaultVariants: { color: 'neutral' },
+    },
+    inputNumber: {
+      defaultVariants: { color: 'neutral' },
+    },
+    inputTags: {
+      defaultVariants: { color: 'neutral' },
+    },
+    select: {
+      defaultVariants: { color: 'neutral' },
+    },
+    selectMenu: {
+      defaultVariants: { color: 'neutral' },
+    },
+    textarea: {
+      defaultVariants: { color: 'neutral' },
+    },
     modal: {
       slots: {
         close: 'absolute top-4 end-4 sm:end-5 p-1.5 [&>[data-slot=leadingIcon]]:size-4',

@@ -165,7 +165,9 @@ export function useExperimentForm(
       sampling_size: samplingConfig.value.sampling_size,
       sampling_start_row: samplingConfig.value.sampling_start_row,
       sampling_end_row: samplingConfig.value.sampling_end_row,
-      sampling_seed: samplingConfig.value.sampling_type === 'random' ? samplingConfig.value.sampling_seed : undefined,
+      sampling_seed: samplingConfig.value.sampling_type === 'random'
+        ? samplingConfig.value.sampling_seed
+        : undefined,
     }
   }
 

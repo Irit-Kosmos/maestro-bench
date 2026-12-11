@@ -29,7 +29,9 @@ export function workspaceOfPath(path: string): string | null {
 
 /** `/experiments/3` in a workspace → `/w/<slug>/experiments/3`; the dashboard is `/w/<slug>`. */
 export function inWorkspace(slug: string, path: string): string {
-  return `/w/${slug}${path === '/' ? '' : path}`
+  return `/w/${slug}${path === '/'
+    ? ''
+    : path}`
 }
 
 /**
@@ -42,11 +44,19 @@ export function inWorkspace(slug: string, path: string): string {
  */
 export function unscopedRoutePath(routePath: string): string | null {
   const match = /^\/w\/:slug(?:\(\))?(\/.*)?$/.exec(routePath)
-  return match ? match[1] || '/' : null
+  return match
+    ? match[1] || '/'
+    : null
 }
 
 /** Paths the API serves outside any workspace. */
-const UNSCOPED_API = ['/auth', '/workspaces', '/invitations', '/health', '/admin']
+const UNSCOPED_API = [
+  '/auth',
+  '/workspaces',
+  '/invitations',
+  '/health',
+  '/admin',
+]
 
 export function isWorkspaceApiPath(request: string): boolean {
   if (!request.startsWith('/'))
@@ -61,7 +71,12 @@ export function isWorkspaceApiPath(request: string): boolean {
  * again under `/s/<token>/...` (see `sharedRoutePath`) with its requests sent to the link instead of to a
  * workspace.
  */
-export const SHARED_RESOURCES = ['experiments', 'batches', 'analyses', 'studies']
+export const SHARED_RESOURCES = [
+  'experiments',
+  'batches',
+  'analyses',
+  'studies',
+]
 
 /** The token in a `/s/<token>/...` path, if there is one. */
 export function shareOfPath(path: string): string | null {
@@ -70,7 +85,9 @@ export function shareOfPath(path: string): string | null {
 
 /** `/experiments/3` behind a link → `/s/<token>/experiments/3`. */
 export function inShare(token: string, path: string): string {
-  return `/s/${token}${path === '/' ? '' : path}`
+  return `/s/${token}${path === '/'
+    ? ''
+    : path}`
 }
 
 /** Whether a path without a workspace or a link is a page that a link can open: `/experiments/3`. */
@@ -96,10 +113,15 @@ export function sharedRoutePath(routePath: string): string | null {
  */
 export function scopeApiPath(request: string, pagePath: string): string | null {
   const token = shareOfPath(pagePath)
-  if (token)
-    return `/shared/${token}${request === '/' ? '' : request}`
+  if (token) {
+    return `/shared/${token}${request === '/'
+      ? ''
+      : request}`
+  }
   const slug = workspaceOfPath(pagePath)
-  return slug ? `/workspaces/${slug}${request}` : null
+  return slug
+    ? `/workspaces/${slug}${request}`
+    : null
 }
 
 /**
@@ -112,11 +134,16 @@ export function scopedPath(target: string, pagePath: string): string {
   if (!target.startsWith('/') || /^\/(?:w|s|login|join)(?:[/?#]|$)/.test(target))
     return target
   const token = shareOfPath(pagePath)
-  if (token)
-    return isSharedPagePath(target) ? inShare(token, target) : target
+  if (token) {
+    return isSharedPagePath(target)
+      ? inShare(token, target)
+      : target
+  }
   const slug = workspaceOfPath(pagePath)
   if (!slug)
     return target
   // The dashboard is `/w/<slug>`, with what follows `/` kept
-  return /^\/(?:[?#]|$)/.test(target) ? `/w/${slug}${target.slice(1)}` : inWorkspace(slug, target)
+  return /^\/(?:[?#]|$)/.test(target)
+    ? `/w/${slug}${target.slice(1)}`
+    : inWorkspace(slug, target)
 }

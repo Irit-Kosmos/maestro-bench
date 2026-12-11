@@ -29,7 +29,9 @@ export default defineNuxtPlugin(() => {
     if (token)
       return `s:${token}`
     const slug = workspaceOfPath(path)
-    return slug ? `w:${slug}` : null
+    return slug
+      ? `w:${slug}`
+      : null
   }
   let current: string | null = null
   useRouter().beforeEach((to) => {

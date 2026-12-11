@@ -31,22 +31,42 @@ export function useFilterEditing(filters: Ref<FilterState>, definitions: () => F
   function toggle(definition: FilterDefinition, value: FilterValue) {
     const selected = selectedFor(definition.key)
     let next: FilterValue[]
-    if (definition.multiple)
-      next = selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value]
-    else
+    if (definition.multiple) {
+      next = selected.includes(value)
+        ? selected.filter(item => item !== value)
+        : [...selected, value]
+    }
+    else {
       // Single choice: picking the selected value again clears it
-      next = selected.includes(value) ? [] : [value]
+      next = selected.includes(value)
+        ? []
+        : [value]
+    }
     // An emptied filter disappears, so it comes back as a plain "is" next time
-    const mode = next.length ? entryFor(definition.key).mode : 'include'
-    filters.value = { ...filters.value, [definition.key]: { mode, values: next } }
+    const mode = next.length
+      ? entryFor(definition.key).mode
+      : 'include'
+    filters.value = {
+      ...filters.value,
+      [definition.key]: { mode, values: next },
+    }
   }
 
   function setMode(definition: FilterDefinition, mode: FilterMode) {
-    filters.value = { ...filters.value, [definition.key]: { ...entryFor(definition.key), mode } }
+    filters.value = {
+      ...filters.value,
+      [definition.key]: {
+        ...entryFor(definition.key),
+        mode,
+      },
+    }
   }
 
   function remove(definition: FilterDefinition) {
-    filters.value = { ...filters.value, [definition.key]: emptyFilterEntry() }
+    filters.value = {
+      ...filters.value,
+      [definition.key]: emptyFilterEntry(),
+    }
   }
 
   function clearAll() {
@@ -55,5 +75,13 @@ export function useFilterEditing(filters: Ref<FilterState>, definitions: () => F
 
   const activeDefinitions = computed(() => definitions().filter(definition => selectedFor(definition.key).length))
 
-  return { entryFor, selectedFor, toggle, setMode, remove, clearAll, activeDefinitions }
+  return {
+    entryFor,
+    selectedFor,
+    toggle,
+    setMode,
+    remove,
+    clearAll,
+    activeDefinitions,
+  }
 }

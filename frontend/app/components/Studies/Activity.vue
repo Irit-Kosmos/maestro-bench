@@ -34,7 +34,10 @@ const emit = defineEmits<{
 
 const { data, pending, error, refresh } = useMyLazyFetch<StudyActivityEvent[]>(
   () => `/studies/${props.studyId}/activity`,
-  { key: `study-activity-${props.studyId}`, default: () => [] },
+  {
+    key: `study-activity-${props.studyId}`,
+    default: () => [],
+  },
 )
 
 const { formatDate, formatRelativeDate } = useUIHelpers()

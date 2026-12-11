@@ -27,12 +27,31 @@ interface Item {
   tags?: string[]
 }
 
-const kind: FilterSpec<Item> = { key: 'kind', label: 'Kind', icon: 'i-ph-tag-bold', value: item => item.kind }
-const tags: FilterSpec<Item> = { key: 'tags', label: 'Tags', icon: 'i-ph-tag-bold', multiValued: true, value: item => item.tags }
+const kind: FilterSpec<Item> = {
+  key: 'kind',
+  label: 'Kind',
+  icon: 'i-ph-tag-bold',
+  value: item => item.kind,
+}
+const tags: FilterSpec<Item> = {
+  key: 'tags',
+  label: 'Tags',
+  icon: 'i-ph-tag-bold',
+  multiValued: true,
+  value: item => item.tags,
+}
 
 const items: Item[] = [
-  { name: 'a', kind: 'beta', tags: ['x', 'y'] },
-  { name: 'b', kind: 'alpha', tags: ['x'] },
+  {
+    name: 'a',
+    kind: 'beta',
+    tags: ['x', 'y'],
+  },
+  {
+    name: 'b',
+    kind: 'alpha',
+    tags: ['x'],
+  },
   { name: 'c', kind: 'beta' },
   { name: 'd', kind: null },
 ]
@@ -40,26 +59,41 @@ const items: Item[] = [
 describe('buildFilterDefinitions', () => {
   it('offers the values found in the items, counted and sorted by label', () => {
     const [definition] = buildFilterDefinitions(items, [kind])
-    expect(definition!.options.map(option => [option.value, option.count])).toEqual([['alpha', 1], ['beta', 2]])
+    expect(definition!.options.map(option => [option.value, option.count])).toEqual([
+      ['alpha', 1],
+      ['beta', 2],
+    ])
   })
 
   it('counts every value of a multi-valued item', () => {
     const [definition] = buildFilterDefinitions(items, [tags])
-    expect(definition!.options.map(option => [option.value, option.count])).toEqual([['x', 2], ['y', 1]])
+    expect(definition!.options.map(option => [option.value, option.count])).toEqual([
+      ['x', 2],
+      ['y', 1],
+    ])
   })
 
   it('leaves out a filter nobody has a value for', () => {
-    expect(buildFilterDefinitions([{ name: 'd', kind: null }], [kind])).toEqual([])
+    expect(buildFilterDefinitions([
+      { name: 'd', kind: null },
+    ], [kind])).toEqual([])
   })
 
   it('uses the presenter for labels and the comparator for order', () => {
-    const spec: FilterSpec<Item> = { ...kind, present: value => ({ label: `Kind ${value}` }), compare: byOrder(['beta', 'alpha']) }
+    const spec: FilterSpec<Item> = {
+      ...kind,
+      present: value => ({ label: `Kind ${value}` }),
+      compare: byOrder(['beta', 'alpha']),
+    }
     const [definition] = buildFilterDefinitions(items, [spec])
     expect(definition!.options.map(option => option.label)).toEqual(['Kind beta', 'Kind alpha'])
   })
 
   it('is a single choice only when asked', () => {
-    const [multiple, single] = buildFilterDefinitions(items, [kind, { ...kind, key: 'other', multiple: false }])
+    const [multiple, single] = buildFilterDefinitions(items, [
+      kind,
+      { ...kind, key: 'other', multiple: false },
+    ])
     expect([multiple!.multiple, single!.multiple]).toEqual([true, false])
   })
 })
@@ -80,19 +114,46 @@ describe('matchesSpecs', () => {
   })
 
   it('keeps the items carrying a picked value', () => {
-    expect(names({ ...state, kind: { mode: 'include', values: ['beta'] } })).toEqual(['a', 'c'])
+    expect(names({
+      ...state,
+      kind: {
+        mode: 'include',
+        values: ['beta'],
+      },
+    })).toEqual(['a', 'c'])
   })
 
   it('combines filters', () => {
-    expect(names({ kind: { mode: 'include', values: ['beta'] }, tags: { mode: 'include', values: ['y'] } })).toEqual(['a'])
+    expect(names({
+      kind: {
+        mode: 'include',
+        values: ['beta'],
+      },
+      tags: {
+        mode: 'include',
+        values: ['y'],
+      },
+    })).toEqual(['a'])
   })
 
   it('excludes without dropping the items that have no value', () => {
-    expect(names({ ...state, kind: { mode: 'exclude', values: ['beta'] } })).toEqual(['b', 'd'])
+    expect(names({
+      ...state,
+      kind: {
+        mode: 'exclude',
+        values: ['beta'],
+      },
+    })).toEqual(['b', 'd'])
   })
 
   it('requires every value for "all of"', () => {
-    expect(names({ ...state, tags: { mode: 'all', values: ['x', 'y'] } })).toEqual(['a'])
+    expect(names({
+      ...state,
+      tags: {
+        mode: 'all',
+        values: ['x', 'y'],
+      },
+    })).toEqual(['a'])
   })
 })
 

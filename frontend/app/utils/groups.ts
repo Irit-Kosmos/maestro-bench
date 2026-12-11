@@ -117,16 +117,22 @@ export function groupItems<T>(items: readonly T[], spec: GroupLevel<T> & Pick<Gr
   const found = new Map<string, Section<T>>()
   for (const item of items) {
     const value = spec.value(item) ?? null
-    const id = value === null ? '' : String(value)
+    const id = value === null
+      ? ''
+      : String(value)
     const section = found.get(id) ?? { id, value, items: [] }
     section.items.push(item)
     found.set(id, section)
   }
   const label = (value: FilterValue) => spec.present?.(value).label ?? String(value)
-  return [...found.values()].sort((a, b) => {
+  return [
+    ...found.values(),
+  ].sort((a, b) => {
     if (a.value === null || b.value === null)
       return Number(a.value === null) - Number(b.value === null)
-    return spec.compare ? spec.compare(a.value, b.value) : label(a.value).localeCompare(label(b.value), undefined, { numeric: true })
+    return spec.compare
+      ? spec.compare(a.value, b.value)
+      : label(a.value).localeCompare(label(b.value), undefined, { numeric: true })
   })
 }
 
@@ -146,7 +152,9 @@ function sectionize<T>(items: readonly { item: T, index: number }[], levels: rea
   const buckets = new Map<string, { value: FilterValue | null, items: { item: T, index: number }[] }>()
   for (const entry of items) {
     const value = level.value(entry.item) ?? null
-    const id = value === null ? '' : String(value)
+    const id = value === null
+      ? ''
+      : String(value)
     const bucket = buckets.get(id) ?? { value, items: [] }
     bucket.items.push(entry)
     buckets.set(id, bucket)
@@ -194,17 +202,25 @@ export function arrangeRows<T extends Record<string, any>>(
   const rows: Arranged<T>['rows'] = []
 
   const header = (id: string, value: FilterValue | null, level: GroupLevel<T>, sectionItems: readonly T[], trail: string[], flow: boolean) => {
-    const present = value === null ? undefined : level.present?.(value)
+    const present = value === null
+      ? undefined
+      : level.present?.(value)
     const info: GroupRowInfo = {
       id,
-      label: value === null ? (spec.emptyLabel ?? 'None') : (present?.label ?? String(value)),
+      label: value === null
+        ? (spec.emptyLabel ?? 'None')
+        : (present?.label ?? String(value)),
       count: sectionItems.length,
       collapsed: collapsed.has(id),
       icon: present?.icon,
       iconClass: present?.iconClass,
       dot: present?.dot,
-      hint: (value === null ? undefined : level.hint?.(value)) ?? undefined,
-      to: (value === null ? undefined : level.link?.(value)) ?? undefined,
+      hint: (value === null
+        ? undefined
+        : level.hint?.(value)) ?? undefined,
+      to: (value === null
+        ? undefined
+        : level.link?.(value)) ?? undefined,
       summary: level.summary?.(sectionItems).filter(part => part.label),
       keys: sectionItems.map(item => item[rowKey]),
       trail,
@@ -223,7 +239,9 @@ export function arrangeRows<T extends Record<string, any>>(
     return { rows, trails }
   }
 
-  const levels = spec.then ? [spec, spec.then] : [spec]
+  const levels = spec.then
+    ? [spec, spec.then]
+    : [spec]
   const emit = (entries: Entry<T>[], trail: string[]) => {
     for (const entry of entries) {
       if (entry.type === 'item') {

@@ -22,7 +22,16 @@ import type { Agent, AgentInputMapping } from '~/types'
 import { describe, expect, it } from 'vitest'
 import { markValues, previewValues, splitRendered } from './promptPreview'
 
-const step = (key: string, label: string): StepRef => ({ key, label, agent: { id: Number.parseInt(key), name: 'Grader' } as Agent })
+function step(key: string, label: string): StepRef {
+  return {
+    key,
+    label,
+    agent: {
+      id: Number.parseInt(key),
+      name: 'Grader',
+    } as Agent,
+  }
+}
 const row = { answer: 'Bonjour', score: 4, empty: null }
 
 describe('previewValues', () => {
@@ -55,10 +64,17 @@ describe('previewValues', () => {
 
   it('names the step an output comes from, with its path', () => {
     const mappings: AgentInputMapping[] = [
-      { variable: 'a', source: 'agent', sourceStep: '2', sourcePath: 'eval.score' },
+      {
+        variable: 'a',
+        source: 'agent',
+        sourceStep: '2',
+        sourcePath: 'eval.score',
+      },
       { variable: 'b', source: 'agent', sourceStep: '9' },
     ]
-    const values = previewValues(mappings, ['a', 'b'], row, [step('2', 'Grader')])
+    const values = previewValues(mappings, ['a', 'b'], row, [
+      step('2', 'Grader'),
+    ])
     expect(values.a).toEqual({ text: '‹Grader: eval.score›', kind: 'stand-in' })
     expect(values.b!.kind).toBe('stand-in')
   })
@@ -68,24 +84,34 @@ describe('previewValues', () => {
       { variable: 'a', source: 'agent', sourceStep: '2#2' },
       { variable: 'b', source: 'agent', sourceAgentId: 2 },
     ]
-    const values = previewValues(mappings, ['a', 'b'], row, [step('2', 'Grader'), step('2#2', 'Grader #2')])
+    const values = previewValues(mappings, ['a', 'b'], row, [
+      step('2', 'Grader'),
+      step('2#2', 'Grader #2'),
+    ])
     expect(values.a!.text).toBe('‹Grader #2›')
     expect(values.b!.text).toBe('‹Grader›')
   })
 
   it('stands in for a declared variable that has no mapping', () => {
-    const mappings: AgentInputMapping[] = [{ variable: 'a', source: 'static', staticValue: 'x' }]
+    const mappings: AgentInputMapping[] = [
+      { variable: 'a', source: 'static', staticValue: 'x' },
+    ]
     expect(previewValues(mappings, ['a', 'b'], row, []).b).toEqual({ text: '‹not mapped›', kind: 'stand-in' })
   })
 
   it('writes an object value as JSON', () => {
-    expect(previewValues([], [], { o: { k: 1 } }, []).o!.text).toBe('{"k":1}')
+    expect(previewValues([], [], {
+      o: { k: 1 },
+    }, []).o!.text).toBe('{"k":1}')
   })
 })
 
 describe('markValues and splitRendered', () => {
   it('lets the values be found again in the rendered text', () => {
-    const marked = markValues({ a: { text: 'one', kind: 'value' }, b: { text: '', kind: 'value' } })
+    const marked = markValues({
+      a: { text: 'one', kind: 'value' },
+      b: { text: '', kind: 'value' },
+    })
     const rendered = `x ${marked.a} y ${marked.b}!`
     expect(splitRendered(rendered)).toEqual([
       { text: 'x ' },
@@ -97,12 +123,18 @@ describe('markValues and splitRendered', () => {
   })
 
   it('drops mark characters a value would carry', () => {
-    const marked = markValues({ a: { text: 'a\uE002b', kind: 'value' } })
-    expect(splitRendered(marked.a!)).toEqual([{ text: 'ab', variable: 'a' }])
+    const marked = markValues({
+      a: { text: 'a\uE002b', kind: 'value' },
+    })
+    expect(splitRendered(marked.a!)).toEqual([
+      { text: 'ab', variable: 'a' },
+    ])
   })
 
   it('returns plain text as one segment', () => {
-    expect(splitRendered('plain')).toEqual([{ text: 'plain' }])
+    expect(splitRendered('plain')).toEqual([
+      { text: 'plain' },
+    ])
     expect(splitRendered('')).toEqual([])
   })
 })

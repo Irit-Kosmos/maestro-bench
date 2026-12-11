@@ -25,13 +25,20 @@ import type { AgentInputMapping } from '~/types'
  */
 
 export function stepKey(agentId: number, instance = 1): string {
-  return instance === 1 ? String(agentId) : `${agentId}#${instance}`
+  return instance === 1
+    ? String(agentId)
+    : `${agentId}#${instance}`
 }
 
 /** The agent and the run (1 for the first) a step key stands for */
 export function splitStep(key: string): { agentId: number, instance: number } {
   const [agent = '', instance] = key.split('#')
-  return { agentId: Number.parseInt(agent), instance: instance ? Number.parseInt(instance) : 1 }
+  return {
+    agentId: Number.parseInt(agent),
+    instance: instance
+      ? Number.parseInt(instance)
+      : 1,
+  }
 }
 
 export function agentIdOfStep(key: string): number {
@@ -40,7 +47,9 @@ export function agentIdOfStep(key: string): number {
 
 /** What a step is called: its agent's name, then "name #2", "name #3"… */
 export function stepLabel(name: string, instance: number): string {
-  return instance === 1 ? name : `${name} #${instance}`
+  return instance === 1
+    ? name
+    : `${name} #${instance}`
 }
 
 /** The number of the next run of an agent, given the keys of the steps already there: the first one free */
@@ -56,5 +65,7 @@ export function nextInstance(agentId: number, keys: Iterable<string>): number {
 export function mappingSource(mapping: AgentInputMapping): string | undefined {
   if (mapping.sourceStep !== undefined)
     return mapping.sourceStep
-  return mapping.sourceAgentId === undefined ? undefined : String(mapping.sourceAgentId)
+  return mapping.sourceAgentId === undefined
+    ? undefined
+    : String(mapping.sourceAgentId)
 }

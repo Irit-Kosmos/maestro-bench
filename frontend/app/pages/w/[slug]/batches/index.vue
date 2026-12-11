@@ -52,9 +52,26 @@ const columns = [
   { key: 'experiments', label: 'Experiments' },
   { key: 'status', label: 'Status' },
   // Across the experiments; the tokens and cost are those of their latest execution
-  { key: 'execution_count', label: 'Executions', class: figureClass, formatter: (count: number) => count ? String(count) : '—' },
-  { key: 'total_tokens', label: 'Tokens', class: figureClass, formatter: (tokens: number | null) => formatTokens(tokens) },
-  { key: 'total_cost_usd', label: 'Cost', class: figureClass, formatter: (cost: number | null) => formatCost(cost) },
+  {
+    key: 'execution_count',
+    label: 'Executions',
+    class: figureClass,
+    formatter: (count: number) => count
+      ? String(count)
+      : '—',
+  },
+  {
+    key: 'total_tokens',
+    label: 'Tokens',
+    class: figureClass,
+    formatter: (tokens: number | null) => formatTokens(tokens),
+  },
+  {
+    key: 'total_cost_usd',
+    label: 'Cost',
+    class: figureClass,
+    formatter: (cost: number | null) => formatCost(cost),
+  },
   {
     key: 'dataset_name',
     label: 'Dataset',

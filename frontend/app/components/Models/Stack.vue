@@ -28,11 +28,15 @@ const props = defineProps<{
 
 const distinct = computed(() => {
   const seen = new Map(props.models.map(model => [`${model.provider}/${model.name}`, model]))
-  return [...seen.values()]
+  return [
+    ...seen.values(),
+  ]
 })
 
 // One logo per provider, at most three: ten models from two providers are still two logos
-const providers = computed(() => [...new Set(distinct.value.map(model => providerMeta(model.provider).key))].slice(0, 3))
+const providers = computed(() => [
+  ...new Set(distinct.value.map(model => providerMeta(model.provider).key)),
+].slice(0, 3))
 
 const title = computed(() => distinct.value.map(model => `${model.name} · ${providerLabel(model.provider)}`).join('\n'))
 </script>

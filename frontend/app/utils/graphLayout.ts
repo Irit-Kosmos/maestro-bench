@@ -94,7 +94,9 @@ export function layoutGraph(
   for (let row = 1; row < rows.length; row++) {
     const weight = (id: string) => {
       const sources = valid.filter(l => l.target === id && rowOf.get(l.source) === row - 1)
-      return sources.length ? sources.reduce((sum, l) => sum + order.get(l.source)!, 0) / sources.length : order.get(id)!
+      return sources.length
+        ? sources.reduce((sum, l) => sum + order.get(l.source)!, 0) / sources.length
+        : order.get(id)!
     }
     rows[row]!.sort((a, b) => weight(a) - weight(b) || order.get(a)! - order.get(b)!)
     rows[row]!.forEach((id, i) => order.set(id, i))

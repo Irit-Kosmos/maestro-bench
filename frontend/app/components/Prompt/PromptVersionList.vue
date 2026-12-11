@@ -44,7 +44,9 @@ const { canEdit } = useCurrentWorkspace()
 // Nothing to show for a version that matches the one before it, or the oldest
 function changed(id: number) {
   const counts = props.stats.get(id)
-  return counts && (counts.added || counts.removed) ? counts : null
+  return counts && (counts.added || counts.removed)
+    ? counts
+    : null
 }
 
 const rowClass = 'flex h-9 w-full items-center gap-2 px-4 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-inverted'

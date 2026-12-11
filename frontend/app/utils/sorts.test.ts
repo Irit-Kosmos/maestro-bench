@@ -35,8 +35,19 @@ const runs: Run[] = [
   { id: 4, name: 'Alpha', cost: 0.5 },
 ]
 
-const byName: SortSpec<Run> = { key: 'name', label: 'Name', icon: 'i-ph-text-aa-bold', value: run => run.name }
-const byCost: SortSpec<Run> = { key: 'cost', label: 'Cost', icon: 'i-ph-coins-bold', defaultDirection: 'desc', value: run => run.cost }
+const byName: SortSpec<Run> = {
+  key: 'name',
+  label: 'Name',
+  icon: 'i-ph-text-aa-bold',
+  value: run => run.name,
+}
+const byCost: SortSpec<Run> = {
+  key: 'cost',
+  label: 'Cost',
+  icon: 'i-ph-coins-bold',
+  defaultDirection: 'desc',
+  value: run => run.cost,
+}
 
 const ids = (list: Run[]) => list.map(run => run.id)
 
@@ -66,7 +77,12 @@ describe('sortItems', () => {
   })
 
   it('treats NaN as no value', () => {
-    const spec: SortSpec<Run> = { ...byCost, value: run => run.id === 1 ? Number.NaN : run.cost }
+    const spec: SortSpec<Run> = {
+      ...byCost,
+      value: run => run.id === 1
+        ? Number.NaN
+        : run.cost,
+    }
     expect(ids(sortItems(runs, spec, 'asc'))).toEqual([4, 2, 1, 3])
   })
 })
@@ -75,14 +91,28 @@ describe('shared sorts', () => {
   it('reads dates as time, the latest first by default', () => {
     const spec = dateSort<{ at: string | null }>(item => item.at)
     expect(spec.defaultDirection).toBe('desc')
-    const items = [{ at: '2026-01-02T00:00:00Z' }, { at: null }, { at: '2026-03-01T00:00:00Z' }]
+    const items = [
+      { at: '2026-01-02T00:00:00Z' },
+      { at: null },
+      { at: '2026-03-01T00:00:00Z' },
+    ]
     expect(sortItems(items, spec, 'desc').map(item => item.at)).toEqual(['2026-03-01T00:00:00Z', '2026-01-02T00:00:00Z', null])
   })
 
   it('reads statuses in the order a run goes through them, an unknown one last', () => {
     const spec = statusSort<{ status: string }>(item => item.status)
-    const items = [{ status: 'failed' }, { status: 'weird' }, { status: 'pending' }, { status: 'completed' }]
-    expect(sortItems(items, spec, 'asc').map(item => item.status)).toEqual(['pending', 'completed', 'failed', 'weird'])
+    const items = [
+      { status: 'failed' },
+      { status: 'weird' },
+      { status: 'pending' },
+      { status: 'completed' },
+    ]
+    expect(sortItems(items, spec, 'asc').map(item => item.status)).toEqual([
+      'pending',
+      'completed',
+      'failed',
+      'weird',
+    ])
   })
 })
 
@@ -107,13 +137,24 @@ describe('activeSortSpec', () => {
 
 describe('encodeSort / decodeSort', () => {
   it('round-trips a sort, keys with a colon included', () => {
-    for (const state of [{ key: 'cost', direction: 'desc' as const }, { key: 'date-created:at', direction: 'asc' as const }])
+    for (const state of [
+      { key: 'cost', direction: 'desc' as const },
+      { key: 'date-created:at', direction: 'asc' as const },
+    ])
       expect(decodeSort(encodeSort(state))).toEqual(state)
   })
 
   it('reads anything else as no sort', () => {
     expect(decodeSort(encodeSort(null))).toBeNull()
-    for (const stored of [undefined, null, '', 'none', ':asc', 'cost:sideways', 'cost'])
+    for (const stored of [
+      undefined,
+      null,
+      '',
+      'none',
+      ':asc',
+      'cost:sideways',
+      'cost',
+    ])
       expect(decodeSort(stored)).toBeNull()
   })
 })

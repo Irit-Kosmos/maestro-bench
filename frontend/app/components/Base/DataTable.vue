@@ -132,10 +132,14 @@ const slots = useSlots()
 const tableSlots = computed(() => Object.fromEntries(Object.entries(slots).filter(([name]) => name !== 'toolbar' && name !== 'selection-actions')))
 
 // Keys of the selected rows
-const selected = defineModel<(string | number)[]>('selected', { default: () => [] })
+const selected = defineModel<(string | number)[]>('selected', {
+  default: () => [],
+})
 
 // What is picked in the filters; bind it to seed or persist it, otherwise the table keeps it to itself
-const filterState = defineModel<FilterState>('filterState', { default: () => ({}) })
+const filterState = defineModel<FilterState>('filterState', {
+  default: () => ({}),
+})
 
 // Search matches what the columns display
 const { search, definitions, filtered: filteredData, hasFilters, clear: clearFilters } = useListFilters(
@@ -176,7 +180,10 @@ const isGroupRow = (row: any) => !!row?.[GROUP_ROW]
 // Grouped, each section is preceded by a stand-in row (see `GROUP_ROW`) that the cells draw as a header
 const arranged = computed(() => activeGroup.value
   ? arrangeRows(sortedData.value, activeGroup.value, props.rowKey, collapsed.value)
-  : { rows: sortedData.value as any[], trails: new Map<string | number, string[]>() })
+  : {
+      rows: sortedData.value as any[],
+      trails: new Map<string | number, string[]>(),
+    })
 const displayRows = computed(() => arranged.value.rows)
 
 // The rail running down the rows of a section is drawn in its first cell, over the row (see `renderRails`)
@@ -201,7 +208,14 @@ function renderRails(trail: string[]) {
   }))
 }
 
-const withRails = (trail: string[], content: VNodeChild) => trail.length ? h('span', { class: 'contents' }, [...renderRails(trail), content]) : content
+function withRails(trail: string[], content: VNodeChild) {
+  return trail.length
+    ? h('span', { class: 'contents' }, [
+        ...renderRails(trail),
+        content,
+      ])
+    : content
+}
 const trailOf = (row: any) => arranged.value.trails.get(row[props.rowKey]) ?? []
 
 const { can } = useCurrentWorkspace()
@@ -233,7 +247,9 @@ const tableEl = ref<{ $el: HTMLElement } | null>(null)
 const virtualizer = useVirtualizer(computed(() => ({
   count: displayRows.value.length,
   getScrollElement: () => tableEl.value?.$el ?? null,
-  estimateSize: (index: number) => isGroupRow(displayRows.value[index]) ? HEADER_HEIGHT : ROW_HEIGHT,
+  estimateSize: (index: number) => isGroupRow(displayRows.value[index])
+    ? HEADER_HEIGHT
+    : ROW_HEIGHT,
   getItemKey: (index: number) => displayRows.value[index]?.[props.rowKey] ?? index,
   overscan: 12,
   enabled: virtualized.value,
@@ -247,7 +263,9 @@ const tableRows = computed(() => virtualized.value
 const spaceBefore = computed(() => virtualItems.value[0]?.start ?? 0)
 const spaceAfter = computed(() => {
   const last = virtualItems.value.at(-1)
-  return last ? virtualizer.value.getTotalSize() - last.end : 0
+  return last
+    ? virtualizer.value.getTotalSize() - last.end
+    : 0
 })
 
 // The header checkbox covers every row of the list, not only those in the DOM
@@ -255,25 +273,38 @@ const allSelectedState = computed<boolean | 'indeterminate'>(() => {
   if (!selected.value.length)
     return false
   const keys = new Set(selected.value)
-  return filteredData.value.every(row => keys.has(row[props.rowKey])) ? true : 'indeterminate'
+  return filteredData.value.every(row => keys.has(row[props.rowKey]))
+    ? true
+    : 'indeterminate'
 })
 
 function toggleSelectAll(value: boolean | 'indeterminate') {
-  selected.value = value ? filteredData.value.map(row => row[props.rowKey]) : []
+  selected.value = value
+    ? filteredData.value.map(row => row[props.rowKey])
+    : []
 }
 
 // A section header ticks all of its rows, the ones folded away included: they are still in the list
 function groupSelectState(group: GroupRowInfo): boolean | 'indeterminate' {
   const picked = new Set(selected.value)
   const count = group.keys.filter(key => picked.has(key)).length
-  return count === 0 ? false : count === group.keys.length ? true : 'indeterminate'
+  return count === 0
+    ? false
+    : count === group.keys.length
+      ? true
+      : 'indeterminate'
 }
 
 function toggleGroupSelection(group: GroupRowInfo) {
   const keys = new Set(group.keys)
   selected.value = groupSelectState(group) === true
     ? selected.value.filter(key => !keys.has(key))
-    : [...new Set([...selected.value, ...group.keys])]
+    : [
+        ...new Set([
+          ...selected.value,
+          ...group.keys,
+        ]),
+      ]
 }
 
 // UTable tracks selection as { [rowId]: true }
@@ -306,30 +337,44 @@ const selectedRows = computed(() => {
 })
 
 function renderValue(col: Column, value: any, row: any) {
-  return col.formatter ? col.formatter(value, row) : value
+  return col.formatter
+    ? col.formatter(value, row)
+    : value
 }
 
 // What names a row for assistive tech: its first column, when that reads as text
 function rowName(row: any) {
   const column = visibleColumns.value[0]
-  const value = column ? renderValue(column, row[column.key], row) : undefined
-  return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined
+  const value = column
+    ? renderValue(column, row[column.key], row)
+    : undefined
+  return typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : undefined
 }
 
 // A fixed layout clips what does not fit, so the full value goes in a title
 function withTitle(value: any) {
   return fixedLayout.value && (typeof value === 'string' || typeof value === 'number')
-    ? h('span', { title: String(value) }, String(value))
+    ? h('span', {
+        title: String(value),
+      }, String(value))
     : value
 }
 
 function menuItems(row: any): DropdownMenuItem[] {
   return allowedActions.value
-    .filter(action => action.show ? action.show(row) : true)
+    .filter(action => action.show
+      ? action.show(row)
+      : true)
     .map(action => ({
-      label: typeof action.label === 'function' ? action.label(row) : action.label,
+      label: typeof action.label === 'function'
+        ? action.label(row)
+        : action.label,
       icon: action.icon,
-      color: action.color === 'error' ? 'error' : undefined,
+      color: action.color === 'error'
+        ? 'error'
+        : undefined,
       onSelect: () => action.handler(row),
     }))
 }
@@ -340,18 +385,27 @@ interface CellInfo {
 
 // A row is exactly this tall, which is what the spacers rely on
 function cellStyle(cell: CellInfo): Record<string, string> {
-  return { height: `${isGroupRow(cell.row.original) ? HEADER_HEIGHT : ROW_HEIGHT}px` }
+  return { height: `${isGroupRow(cell.row.original)
+    ? HEADER_HEIGHT
+    : ROW_HEIGHT}px` }
 }
 
 // Without checkboxes, grouped rows leave room on the left for the carets of the headers
-const gutter = computed(() => activeGroup.value && !props.selectable ? GUTTER : 0)
+const gutter = computed(() => activeGroup.value && !props.selectable
+  ? GUTTER
+  : 0)
 
 // The first column of a row inside sections steps in with them
 function indentedStyle(cell: CellInfo): Record<string, string> {
   if (isGroupRow(cell.row.original))
     return cellStyle(cell)
   const offset = gutter.value + trailOf(cell.row.original).length * INDENT_STEP
-  return offset ? { ...cellStyle(cell), paddingLeft: `${CELL_PADDING + offset}px` } : cellStyle(cell)
+  return offset
+    ? {
+        ...cellStyle(cell),
+        paddingLeft: `${CELL_PADDING + offset}px`,
+      }
+    : cellStyle(cell)
 }
 
 // The row whose panel is open stays marked. Rails are drawn from the row, so grouped rows are positioned
@@ -374,9 +428,13 @@ const columnCount = computed(() => visibleColumns.value.length + (props.selectab
 // that ticks the section, the link to it) sits above, like the row links do
 function renderGroup(group: GroupRowInfo) {
   // What follows the caret starts where the content of the section's own rows does, so icons and names line up down the list
-  const rowDepth = group.flow ? group.trail.length + 1 : 0
+  const rowDepth = group.flow
+    ? group.trail.length + 1
+    : 0
   const contentLeft = (props.selectable ? SELECT_WIDTH : GUTTER) + CELL_PADDING + rowDepth * INDENT_STEP
-  const caretLeft = CELL_PADDING + (props.selectable ? CHECKBOX_SIZE + CARET_GAP : 0)
+  const caretLeft = CELL_PADDING + (props.selectable
+    ? CHECKBOX_SIZE + CARET_GAP
+    : 0)
   const nested = group.trail.length > 0
   const nameClass = nested ? 'font-medium text-default' : 'font-medium text-highlighted'
   const name = group.to
@@ -385,9 +443,14 @@ function renderGroup(group: GroupRowInfo) {
         title: `Open ${group.label}`,
         class: ['relative z-1 min-w-0 truncate rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inverted', nameClass],
       }, () => group.label)
-    : h('span', { class: ['truncate', nameClass] }, group.label)
+    : h('span', {
+        class: ['truncate', nameClass],
+      }, group.label)
 
-  return h('div', { class: 'relative flex min-w-0 items-center gap-2 px-4 text-sm', style: { height: `${HEADER_HEIGHT}px` } }, [
+  return h('div', {
+    class: 'relative flex min-w-0 items-center gap-2 px-4 text-sm',
+    style: { height: `${HEADER_HEIGHT}px` },
+  }, [
     ...renderRails(group.trail),
     props.selectable
       ? h(UCheckbox, {
@@ -404,22 +467,43 @@ function renderGroup(group: GroupRowInfo) {
       'style': { marginLeft: `${contentLeft - GUTTER - caretLeft}px` },
       'onClick': () => toggleSection(group.id),
     }, [
-      h(UIcon, { 'name': 'i-ph-caret-right-bold', 'class': ['size-3 text-muted transition-transform duration-200 ease-(--ease-out) motion-reduce:transition-none', !group.collapsed && 'rotate-90'], 'aria-hidden': 'true' }),
+      h(UIcon, {
+        'name': 'i-ph-caret-right-bold',
+        'class': ['size-3 text-muted transition-transform duration-200 ease-(--ease-out) motion-reduce:transition-none', !group.collapsed && 'rotate-90'],
+        'aria-hidden': 'true',
+      }),
       h('span', { class: 'sr-only' }, group.label),
     ]),
-    group.dot ? h('span', { 'class': ['size-2 shrink-0 rounded-full', group.dot], 'aria-hidden': 'true' }) : null,
-    group.icon ? h(UIcon, { 'name': group.icon, 'class': ['size-4 shrink-0', group.iconClass ?? 'text-muted'], 'aria-hidden': 'true' }) : null,
+    group.dot
+      ? h('span', {
+          'class': ['size-2 shrink-0 rounded-full', group.dot],
+          'aria-hidden': 'true',
+        })
+      : null,
+    group.icon
+      ? h(UIcon, {
+          'name': group.icon,
+          'class': ['size-4 shrink-0', group.iconClass ?? 'text-muted'],
+          'aria-hidden': 'true',
+        })
+      : null,
     // The text parts share a baseline: centring their boxes would leave the text-xs count ~1px off the text-sm name
     h('div', { class: 'flex min-w-0 items-baseline gap-2' }, [
       name,
       h('span', { class: 'shrink-0 text-xs text-muted tabular-nums' }, String(group.count)),
       group.summary?.length
         ? h('span', { class: 'flex shrink-0 items-baseline gap-1.5 text-xs text-muted' }, group.summary.flatMap((part, i) => [
-            i > 0 ? h('span', { 'class': 'text-dimmed', 'aria-hidden': 'true' }, '·') : null,
-            h('span', { class: [part.class, 'tabular-nums'] }, part.label),
+            i > 0
+              ? h('span', { 'class': 'text-dimmed', 'aria-hidden': 'true' }, '·')
+              : null,
+            h('span', {
+              class: [part.class, 'tabular-nums'],
+            }, part.label),
           ]))
         : null,
-      group.hint ? h('span', { class: 'min-w-0 truncate text-xs font-normal text-muted', title: group.hint }, group.hint) : null,
+      group.hint
+        ? h('span', { class: 'min-w-0 truncate text-xs font-normal text-muted', title: group.hint }, group.hint)
+        : null,
     ]),
   ])
 }
@@ -433,10 +517,15 @@ const tableColumns = computed<TableColumn<any>[]>(() => {
     header: col.label,
     cell: ({ row }) => {
       const group = row.original[GROUP_ROW] as GroupRowInfo | undefined
-      if (group)
-        return leads(index) ? renderGroup(group) : null
+      if (group) {
+        return leads(index)
+          ? renderGroup(group)
+          : null
+      }
       const value = renderValue(col, row.getValue(col.key), row.original)
-      const trail = leads(index) ? trailOf(row.original) : []
+      const trail = leads(index)
+        ? trailOf(row.original)
+        : []
       if (index !== 0 || !(props.rowTo || props.rowOpen))
         return withRails(trail, withTitle(value))
 
@@ -445,9 +534,18 @@ const tableColumns = computed<TableColumn<any>[]>(() => {
       const linkClass = 'flex items-baseline gap-2 min-w-0 font-medium text-highlighted outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-inverted'
       // The title sits on the link: its ::after covers the row, so the text under it is never the one hovered
       const wrap = (children: VNodeChild, className = '', title?: string) => props.rowTo
-        ? h(NuxtLink, { to: props.rowTo(row.original), title, class: [linkClass, className] }, () => children)
+        ? h(NuxtLink, {
+            to: props.rowTo(row.original),
+            title,
+            class: [linkClass, className],
+          }, () => children)
         // Native button, which the table's own row click leaves alone
-        : h('button', { type: 'button', title, class: [linkClass, 'w-full text-left', className], onClick: () => props.rowOpen?.(row.original) }, [children])
+        : h('button', {
+            type: 'button',
+            title,
+            class: [linkClass, 'w-full text-left', className],
+            onClick: () => props.rowOpen?.(row.original),
+          }, [children])
 
       let wrapped = false
       const rendered = col.render?.(row.original, hint, {
@@ -458,26 +556,44 @@ const tableColumns = computed<TableColumn<any>[]>(() => {
         },
       }) ?? [
         h('span', { class: 'truncate' }, value),
-        hint ? h('span', { class: 'shrink-0 text-xs font-normal text-muted tabular-nums' }, hint) : null,
+        hint
+          ? h('span', { class: 'shrink-0 text-xs font-normal text-muted tabular-nums' }, hint)
+          : null,
       ]
-      const title = typeof value === 'string' || typeof value === 'number' ? String(value) : undefined
-      return withRails(trail, wrapped ? rendered : wrap(rendered, '', title))
+      const title = typeof value === 'string' || typeof value === 'number'
+        ? String(value)
+        : undefined
+      return withRails(trail, wrapped
+        ? rendered
+        : wrap(rendered, '', title))
     },
     meta: {
       class: {
-        td: (cell: CellInfo) => isGroupRow(cell.row.original) ? (leads(index) ? 'p-0' : 'hidden') : (col.class ?? ''),
+        td: (cell: CellInfo) => isGroupRow(cell.row.original)
+          ? (leads(index)
+              ? 'p-0'
+              : 'hidden')
+          : (col.class ?? ''),
       },
       colspan: {
-        td: (cell: CellInfo) => isGroupRow(cell.row.original) && leads(index) ? String(columnCount.value) : '1',
+        td: (cell: CellInfo) => isGroupRow(cell.row.original) && leads(index)
+          ? String(columnCount.value)
+          : '1',
       },
       style: {
         th: col.width || (index === 0 && gutter.value)
           ? {
-              ...(col.width ? { width: `${col.width}px` } : {}),
-              ...(index === 0 && gutter.value ? { paddingLeft: `${CELL_PADDING + gutter.value}px` } : {}),
+              ...(col.width
+                ? { width: `${col.width}px` }
+                : {}),
+              ...(index === 0 && gutter.value
+                ? { paddingLeft: `${CELL_PADDING + gutter.value}px` }
+                : {}),
             }
           : undefined,
-        td: index === 0 ? indentedStyle : cellStyle,
+        td: index === 0
+          ? indentedStyle
+          : cellStyle,
       },
     },
   }))
@@ -495,17 +611,23 @@ const tableColumns = computed<TableColumn<any>[]>(() => {
         : withRails(trailOf(row.original), h(UCheckbox, {
             'modelValue': row.getIsSelected(),
             'onUpdate:modelValue': (value: boolean | 'indeterminate') => row.toggleSelected(!!value),
-            'aria-label': rowName(row.original) ? `Select ${rowName(row.original)}` : 'Select row',
+            'aria-label': rowName(row.original)
+              ? `Select ${rowName(row.original)}`
+              : 'Select row',
             // Above the row's stretched link, so ticking doesn't open the row
             'class': 'relative z-1',
           })),
       meta: {
         class: {
           th: 'w-10 pe-0',
-          td: (cell: CellInfo) => isGroupRow(cell.row.original) ? 'p-0' : 'w-10 pe-0',
+          td: (cell: CellInfo) => isGroupRow(cell.row.original)
+            ? 'p-0'
+            : 'w-10 pe-0',
         },
         colspan: {
-          td: (cell: CellInfo) => isGroupRow(cell.row.original) ? String(columnCount.value) : '1',
+          td: (cell: CellInfo) => isGroupRow(cell.row.original)
+            ? String(columnCount.value)
+            : '1',
         },
         style: { td: cellStyle },
       },
@@ -522,14 +644,19 @@ const tableColumns = computed<TableColumn<any>[]>(() => {
         const items = menuItems(row.original)
         if (!items.length)
           return null
-        return h(UDropdownMenu, { items, content: { align: 'end' } }, () =>
+        return h(UDropdownMenu, {
+          items,
+          content: { align: 'end' },
+        }, () =>
           h(UButton, {
             'icon': 'i-ph-dots-three-bold',
             'color': 'neutral',
             'variant': 'ghost',
             'size': 'sm',
             'class': 'relative z-1',
-            'aria-label': rowName(row.original) ? `Row actions for ${rowName(row.original)}` : 'Row actions',
+            'aria-label': rowName(row.original)
+              ? `Row actions for ${rowName(row.original)}`
+              : 'Row actions',
           }))
       },
       meta: {
@@ -537,7 +664,9 @@ const tableColumns = computed<TableColumn<any>[]>(() => {
           th: 'w-12',
           // The button is wider than what px-4 leaves in 48px: clipped by the fixed layout's overflow-hidden, the cell
           // would draw a stray text-ellipsis dot next to it
-          td: (cell: CellInfo) => isGroupRow(cell.row.original) ? 'hidden' : 'w-12 px-2 text-right overflow-visible text-clip',
+          td: (cell: CellInfo) => isGroupRow(cell.row.original)
+            ? 'hidden'
+            : 'w-12 px-2 text-right overflow-visible text-clip',
         },
         style: { td: cellStyle },
       },

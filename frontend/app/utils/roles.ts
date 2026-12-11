@@ -39,5 +39,7 @@ export function denialReason(workspace: Pick<Workspace, 'role' | 'archived'> | n
     return null
   if (workspace?.archived && needed !== 'viewer')
     return 'This workspace is archived: it is read-only'
-  return needed === 'owner' ? 'Only owners can do this' : 'Only editors and owners can do this'
+  return needed === 'owner'
+    ? 'Only owners can do this'
+    : 'Only editors and owners can do this'
 }

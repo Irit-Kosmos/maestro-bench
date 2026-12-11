@@ -52,7 +52,9 @@ const modelFilterSpecs: FilterSpec<Model>[] = [
       return {
         label: meta.label,
         icon: meta.icon,
-        iconClass: meta.mono ? 'dark:invert' : meta.generic ? 'text-muted' : undefined,
+        iconClass: meta.mono
+          ? 'dark:invert'
+          : meta.generic ? 'text-muted' : undefined,
       }
     },
     compare: (a, b) => compareProviders(String(a), String(b)),
@@ -83,7 +85,12 @@ export const modelSorts: SortSpec<Model>[] = [
   figureSort('params', 'Parameters', 'i-ph-sliders-horizontal-bold', model => model.params.length),
   figureSort('temperature', 'Temperature', 'i-ph-thermometer-bold', model => model.default_temperature),
   // Active first when ascending
-  { key: 'status', label: 'Status', icon: 'i-ph-radio-button-bold', value: model => model.is_active ? 0 : 1 },
+  {
+    key: 'status',
+    label: 'Status',
+    icon: 'i-ph-radio-button-bold',
+    value: model => model.is_active ? 0 : 1,
+  },
 ]
 
 function modelSearchText(model: Model) {
@@ -112,8 +119,13 @@ export function useModelFilters(source: MaybeRefOrGetter<readonly Model[] | null
       activeCount: list.filter(model => model.is_active).length,
     })
 
-    if (!groupBy.value)
-      return sorted.length ? [make('all', 'All models', sorted)] : []
+    if (!groupBy.value) {
+      return sorted.length
+        ? [
+            make('all', 'All models', sorted),
+          ]
+        : []
+    }
 
     if (groupBy.value === 'status') {
       return [
@@ -125,9 +137,14 @@ export function useModelFilters(source: MaybeRefOrGetter<readonly Model[] | null
     const byProvider = new Map<string, Model[]>()
     for (const model of sorted) {
       const key = modelProvider(model)
-      byProvider.set(key, [...(byProvider.get(key) ?? []), model])
+      byProvider.set(key, [
+        ...(byProvider.get(key) ?? []),
+        model,
+      ])
     }
-    return [...byProvider.keys()]
+    return [
+      ...byProvider.keys(),
+    ]
       .sort(compareProviders)
       .map(key => make(key, providerLabel(key), byProvider.get(key)!, key))
   })

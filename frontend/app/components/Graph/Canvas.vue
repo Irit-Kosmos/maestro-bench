@@ -151,14 +151,19 @@ let last = 0
 function positionOf(id: string): GraphPoint {
   void frame.value
   const shown = display.get(id)
-  return shown ? { x: shown.x.x, y: shown.y.x } : targets.value.get(id) ?? { x: 0, y: 0 }
+  return shown
+    ? { x: shown.x.x, y: shown.y.x }
+    : targets.value.get(id) ?? { x: 0, y: 0 }
 }
 
 function rectOf(id: string): GraphRect | null {
   const at = targets.value.get(id)
   if (!at || !sizes.value.has(id))
     return null
-  return { ...at, ...sizeOf(id) }
+  return {
+    ...at,
+    ...sizeOf(id),
+  }
 }
 
 function tick(now: number) {
@@ -180,7 +185,9 @@ function tick(now: number) {
     }
   }
   frame.value++
-  raf = moving ? requestAnimationFrame(tick) : 0
+  raf = moving
+    ? requestAnimationFrame(tick)
+    : 0
 }
 
 // A node first shows where it belongs; from then on it springs to wherever the layout puts it.
@@ -196,7 +203,10 @@ function retarget() {
       continue
     const shown = display.get(id)
     if (!shown) {
-      display.set(id, { x: { x: to.x, v: 0 }, y: { x: to.y, v: 0 } })
+      display.set(id, {
+        x: { x: to.x, v: 0 },
+        y: { x: to.y, v: 0 },
+      })
       continue
     }
     if (!motion()) {
@@ -245,7 +255,11 @@ watch(() => props.nodes.map(n => n.id).join('|'), () => {
     const next = new Map(sizes.value)
     next.delete(id)
     if (motion() && root.value) {
-      const entry = { node, at: positionOf(id), key: ++ghostKey }
+      const entry = {
+        node,
+        at: positionOf(id),
+        key: ++ghostKey,
+      }
       leaving.value = [...leaving.value, entry]
       setTimeout(() => leaving.value = leaving.value.filter(g => g !== entry), 160)
     }
@@ -269,7 +283,11 @@ const panning = ref(false)
 
 function area(): GraphArea {
   // The bottom inset keeps the zoom controls (and the add button under a last node) clear of the graph
-  return { width: root.value?.clientWidth ?? 0, height: root.value?.clientHeight ?? 0, insets: { right: props.insetRight, bottom: 24 } }
+  return {
+    width: root.value?.clientWidth ?? 0,
+    height: root.value?.clientHeight ?? 0,
+    insets: { right: props.insetRight, bottom: 24 },
+  }
 }
 
 function applyView(animate: boolean) {
@@ -282,7 +300,9 @@ function applyView(animate: boolean) {
   dots.value.style.backgroundPosition = `${view.x}px ${view.y}px`
   dots.value.style.backgroundSize = `${step}px ${step}px`
   // Dots closer than this read as a texture, not a grid
-  dots.value.style.opacity = step < 8 ? '0' : '1'
+  dots.value.style.opacity = step < 8
+    ? '0'
+    : '1'
   zoomPercent.value = Math.round(view.k * 100)
 }
 
@@ -296,7 +316,9 @@ function setView(next: GraphViewport, { animate = false, user = false } = {}) {
 function nodeRects(): GraphRect[] {
   return props.nodes.flatMap((n) => {
     const rect = rectOf(n.id)
-    return rect ? [rect] : []
+    return rect
+      ? [rect]
+      : []
   })
 }
 
@@ -337,7 +359,14 @@ function reveal(id: string) {
 // Follows the graph while the user has not taken over: first fit in place, later ones glide
 const boundsKey = computed(() => {
   const bounds = boundsOf(nodeRects())
-  return bounds ? [bounds.x, bounds.y, bounds.width, bounds.height].map(Math.round).join() : ''
+  return bounds
+    ? [
+        bounds.x,
+        bounds.y,
+        bounds.width,
+        bounds.height,
+      ].map(Math.round).join()
+    : ''
 })
 
 function followBounds() {
@@ -396,7 +425,17 @@ function onPointerDown(e: PointerEvent) {
   const node = props.draggable && e.button === 0
     ? (e.target as Element).closest<HTMLElement>('[data-graph-node]')?.dataset.id ?? null
     : null
-  press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, node, connectFrom: null, origin: node ? positionOf(node) : { x: 0, y: 0 } }
+  press = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    moved: false,
+    node,
+    connectFrom: null,
+    origin: node
+      ? positionOf(node)
+      : { x: 0, y: 0 },
+  }
 }
 
 // Controls inside a node (the "+" under it) that also start an edge when dragged hand their press over:
@@ -404,7 +443,15 @@ function onPointerDown(e: PointerEvent) {
 function armConnect(e: PointerEvent, id: string) {
   if (!props.interactive || e.button !== 0)
     return
-  press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, node: null, connectFrom: id, origin: { x: 0, y: 0 } }
+  press = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    moved: false,
+    node: null,
+    connectFrom: id,
+    origin: { x: 0, y: 0 },
+  }
 }
 provide('graphArmConnect', armConnect)
 
@@ -424,7 +471,12 @@ function onPointerMove(e: PointerEvent) {
     // Captured only now: a plain click must still reach the node under the pointer
     root.value?.setPointerCapture(e.pointerId)
     if (press.connectFrom) {
-      connecting.value = { source: press.connectFrom, to: worldPoint(e), over: null, valid: false }
+      connecting.value = {
+        source: press.connectFrom,
+        to: worldPoint(e),
+        over: null,
+        valid: false,
+      }
       moveConnect(e)
       return
     }
@@ -527,7 +579,12 @@ function startConnect(e: PointerEvent, id: string) {
   e.preventDefault()
   // The root keeps the pointer: the move and the release arrive there, wherever the pointer is
   root.value!.setPointerCapture(e.pointerId)
-  connecting.value = { source: id, to: worldPoint(e), over: null, valid: false }
+  connecting.value = {
+    source: id,
+    to: worldPoint(e),
+    over: null,
+    valid: false,
+  }
 }
 
 function moveConnect(e: PointerEvent) {
@@ -536,7 +593,12 @@ function moveConnect(e: PointerEvent) {
     return
   const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-graph-node]')?.dataset.id ?? null
   const valid = !!over && over !== state.source && (props.canConnect?.(state.source, over) ?? true)
-  connecting.value = { ...state, to: worldPoint(e), over, valid }
+  connecting.value = {
+    ...state,
+    to: worldPoint(e),
+    over,
+    valid,
+  }
 }
 
 function endConnect(e: PointerEvent) {
@@ -617,17 +679,27 @@ const hoveredEdge = ref<string | null>(null)
 const shapes = computed(() => {
   const present = new Set(props.nodes.map(n => n.id))
   const edges = props.edges.filter(edge => present.has(edge.source) && present.has(edge.target))
-  const shown = (id: string): GraphRect => ({ ...positionOf(id), ...sizeOf(id) })
+  const shown = (id: string): GraphRect => ({
+    ...positionOf(id),
+    ...sizeOf(id),
+  })
   const settled = (id: string): GraphRect | undefined => {
     const at = targets.value.get(id)
-    return at ? { ...at, ...sizeOf(id) } : undefined
+    return at
+      ? {
+          ...at,
+          ...sizeOf(id),
+        }
+      : undefined
   }
   const routes = routeEdges(edges, shown, settled, props.nodes.map(n => n.id))
   return edges
     .flatMap((edge) => {
       const route = routes.get(edge.id)
       return route
-        ? [{ edge, ...route, active: !!props.selected && (edge.source === props.selected || edge.target === props.selected) }]
+        ? [
+            { edge, ...route, active: !!props.selected && (edge.source === props.selected || edge.target === props.selected) },
+          ]
         : []
     })
 })
@@ -639,8 +711,12 @@ const preview = computed(() => {
   const from = positionOf(state.source)
   const start = { x: from.x + sizeOf(state.source).width / 2, y: from.y + sizeOf(state.source).height }
   // Snaps onto the node it would connect to
-  const snapped = state.valid && state.over ? positionOf(state.over) : null
-  const end = snapped ? { x: snapped.x + sizeOf(state.over!).width / 2, y: snapped.y - ARROW_GAP } : state.to
+  const snapped = state.valid && state.over
+    ? positionOf(state.over)
+    : null
+  const end = snapped
+    ? { x: snapped.x + sizeOf(state.over!).width / 2, y: snapped.y - ARROW_GAP }
+    : state.to
   return { d: edgePath(start, end).d, valid: state.valid }
 })
 
@@ -668,7 +744,9 @@ function nodeClass(id: string) {
     // While connecting, what can take the edge says so, and what cannot stays quiet
     state && !source && !target && 'opacity-55',
     target && 'outline-2 outline-offset-3 outline-inverted',
-    !state ? 'cursor-pointer' : rejected ? 'cursor-not-allowed' : 'cursor-crosshair',
+    !state
+      ? 'cursor-pointer'
+      : rejected ? 'cursor-not-allowed' : 'cursor-crosshair',
   ]
 }
 
@@ -676,12 +754,16 @@ function nodeClass(id: string) {
 // arrowhead is enough
 function portInClass(id: string) {
   const state = connecting.value
-  return state?.over === id && state.valid ? 'scale-150 border-(--ui-text-highlighted) opacity-100' : 'border-(--graph-edge) opacity-0'
+  return state?.over === id && state.valid
+    ? 'scale-150 border-(--ui-text-highlighted) opacity-100'
+    : 'border-(--graph-edge) opacity-0'
 }
 
 function portOutClass(id: string) {
   return [
-    connecting.value?.source === id ? 'scale-145 border-(--ui-text-highlighted) bg-(--ui-text-highlighted)' : 'border-(--graph-edge) bg-default',
+    connecting.value?.source === id
+      ? 'scale-145 border-(--ui-text-highlighted) bg-(--ui-text-highlighted)'
+      : 'border-(--graph-edge) bg-default',
     // A hit area well past the dot: it is small to see, not to grab
     props.interactive && 'cursor-crosshair before:absolute before:-inset-2.5 hover:scale-145 hover:border-(--ui-text-highlighted) hover:bg-(--ui-text-highlighted)',
   ]

@@ -46,8 +46,16 @@ export default defineNuxtConfig({
 
   fonts: {
     families: [
-      { name: 'Instrument Sans', provider: 'google', weights: [400, 500, 600, 700] },
-      { name: 'Geist', provider: 'google', weights: [400, 500, 600, 700] },
+      {
+        name: 'Instrument Sans',
+        provider: 'google',
+        weights: [400, 500, 600, 700],
+      },
+      {
+        name: 'Geist',
+        provider: 'google',
+        weights: [400, 500, 600, 700],
+      },
     ],
   },
 
@@ -99,14 +107,22 @@ export default defineNuxtConfig({
       const file = fileURLToPath(new URL('./app/components/App/Redirecting.vue', import.meta.url))
       const unscoped = pages.flatMap((page) => {
         const path = unscopedRoutePath(page.path)
-        return path ? [{ path, file }] : []
+        return path
+          ? [
+              { path, file },
+            ]
+          : []
       })
       pages.push(...unscoped)
 
       // The pages a public link opens are the app's own, served again behind the link (`/s/<token>/...`)
       const shared = pages.flatMap((page) => {
         const path = sharedRoutePath(page.path)
-        return path && page.file ? [{ path, file: page.file }] : []
+        return path && page.file
+          ? [
+              { path, file: page.file },
+            ]
+          : []
       })
       pages.push(...shared)
     },

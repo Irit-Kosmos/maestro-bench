@@ -35,11 +35,15 @@ export function useDashboardRange() {
       const fromUrl = route.query.range
       if (isDashboardRange(fromUrl))
         return fromUrl
-      return isDashboardRange(remembered.value) ? remembered.value : '7d'
+      return isDashboardRange(remembered.value)
+        ? remembered.value
+        : '7d'
     },
     set(value) {
       remembered.value = value
-      router.replace({ query: { ...route.query, range: value } })
+      router.replace({
+        query: { ...route.query, range: value },
+      })
     },
   })
 }

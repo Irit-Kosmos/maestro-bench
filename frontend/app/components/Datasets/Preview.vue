@@ -60,7 +60,9 @@ watch(
 
 // Expose methods for manual control
 defineExpose({
-  loadPreview: () => props.datasetId ? loadPreview(props.datasetId) : null,
+  loadPreview: () => props.datasetId
+    ? loadPreview(props.datasetId)
+    : null,
   clearPreview,
 })
 

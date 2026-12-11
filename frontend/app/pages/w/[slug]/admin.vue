@@ -26,10 +26,12 @@ import { apiErrorMessage } from '~/composables/useAnalyses'
 definePageMeta({
   title: 'Administration',
   // For instance administrators only; the API refuses everyone else anyway
-  middleware: [() => {
-    if (!useAuth().user.value?.is_instance_admin)
-      return navigateTo('/')
-  }],
+  middleware: [
+    () => {
+      if (!useAuth().user.value?.is_instance_admin)
+        return navigateTo('/')
+    },
+  ],
 })
 
 useSeoMeta({

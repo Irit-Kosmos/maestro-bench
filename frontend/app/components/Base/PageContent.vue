@@ -54,7 +54,9 @@ defineSlots<{
 }>()
 
 // Without a handler the error state reloads the whole app
-const onRetry = getCurrentInstance()?.vnode.props?.onRetry ? () => emit('retry') : undefined
+const onRetry = getCurrentInstance()?.vnode.props?.onRetry
+  ? () => emit('retry')
+  : undefined
 </script>
 
 <template>

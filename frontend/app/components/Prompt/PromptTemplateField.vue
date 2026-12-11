@@ -64,7 +64,9 @@ const candidates = computed(() => {
   const query = open.query.toLowerCase()
   const names = props.variables.filter(name => name.toLowerCase().startsWith(query))
   // Nothing left to offer once the name is typed in full
-  return names.length === 1 && names[0] === open.query ? [] : names
+  return names.length === 1 && names[0] === open.query
+    ? []
+    : names
 })
 const isOpen = computed(() => candidates.value.length > 0)
 
@@ -80,11 +82,19 @@ const pieces = computed<Piece[]>(() => {
     const end = offset + segment.text.length
     if (!anchored && caret! >= offset && caret! <= end) {
       const cut = caret! - offset
-      if (cut > 0)
-        out.push({ ...segment, text: segment.text.slice(0, cut) })
+      if (cut > 0) {
+        out.push({
+          ...segment,
+          text: segment.text.slice(0, cut),
+        })
+      }
       out.push({ anchor: true })
-      if (cut < segment.text.length)
-        out.push({ ...segment, text: segment.text.slice(cut) })
+      if (cut < segment.text.length) {
+        out.push({
+          ...segment,
+          text: segment.text.slice(cut),
+        })
+      }
       anchored = true
     }
     else {
@@ -100,7 +110,9 @@ const pieces = computed<Piece[]>(() => {
 function markClass(placeholder: NonNullable<PlaceholderSegment['placeholder']>) {
   if (!placeholder.declared)
     return 'bg-warning/15 underline decoration-warning decoration-wavy underline-offset-2'
-  return placeholder.name === props.active ? 'bg-primary/25' : 'bg-primary/10'
+  return placeholder.name === props.active
+    ? 'bg-primary/25'
+    : 'bg-primary/10'
 }
 
 function refreshCompletion(reset = false) {
@@ -161,7 +173,9 @@ function onKeydown(event: KeyboardEvent) {
   const count = candidates.value.length
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
-    selected.value = (selected.value + (event.key === 'ArrowDown' ? 1 : count - 1)) % count
+    selected.value = (selected.value + (event.key === 'ArrowDown'
+      ? 1
+      : count - 1)) % count
   }
   else if ((event.key === 'Enter' || event.key === 'Tab') && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
     event.preventDefault()
@@ -176,8 +190,14 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onKeyup(event: KeyboardEvent) {
-  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
+  if ([
+    'ArrowLeft',
+    'ArrowRight',
+    'Home',
+    'End',
+  ].includes(event.key)) {
     refreshCompletion()
+  }
 }
 
 /** Select a range and bring it into view (the field never scrolls: the pane around it does) */
@@ -188,7 +208,10 @@ function select(start: number, end: number) {
   el.focus({ preventScroll: true })
   el.setSelectionRange(start, end)
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  backdrop.value?.querySelector(`[data-start="${start}"]`)?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' })
+  backdrop.value?.querySelector(`[data-start="${start}"]`)?.scrollIntoView({
+    block: 'center',
+    behavior: reduceMotion ? 'auto' : 'smooth',
+  })
 }
 
 defineExpose({ select })

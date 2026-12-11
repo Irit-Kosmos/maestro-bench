@@ -29,8 +29,12 @@ const props = defineProps<{
   schema: JsonObject | null
 }>()
 
-const fields = computed(() => props.schema ? schemaToFields(props.schema) : null)
-const json = computed(() => props.schema ? formatSchema(props.schema) : '')
+const fields = computed(() => props.schema
+  ? schemaToFields(props.schema)
+  : null)
+const json = computed(() => props.schema
+  ? formatSchema(props.schema)
+  : '')
 const label = computed(() => OUTPUT_FORMATS.find(f => f.value === props.format)?.label)
 </script>
 

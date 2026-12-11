@@ -38,7 +38,9 @@ let written: string | null = null
 
 function read(value: string) {
   if (!value.trim()) {
-    fields.value = [newSchemaField()]
+    fields.value = [
+      newSchemaField(),
+    ]
     asFields.value = true
     return
   }
@@ -48,8 +50,13 @@ function read(value: string) {
   }
   catch {}
   asFields.value = read !== null
-  if (read)
-    fields.value = read.length > 0 ? read : [newSchemaField()]
+  if (read) {
+    fields.value = read.length > 0
+      ? read
+      : [
+          newSchemaField(),
+        ]
+  }
 }
 
 watch(text, (value) => {
@@ -58,7 +65,10 @@ watch(text, (value) => {
 }, { immediate: true })
 
 const view = ref<'fields' | 'json'>(asFields.value ? 'fields' : 'json')
-const VIEWS = [{ value: 'fields', label: 'Fields' }, { value: 'json', label: 'JSON' }] as const
+const VIEWS = [
+  { value: 'fields', label: 'Fields' },
+  { value: 'json', label: 'JSON' },
+] as const
 
 function setFields(next: SchemaField[]) {
   fields.value = next
@@ -73,7 +83,9 @@ const issue = computed(() => {
 })
 watch(issue, value => emit('issue', value), { immediate: true })
 // Shown under the JSON only: the fields show their own
-const jsonIssue = computed(() => text.value.trim() ? outputSchemaIssue(text.value) : null)
+const jsonIssue = computed(() => text.value.trim()
+  ? outputSchemaIssue(text.value)
+  : null)
 
 // --- From an example of an answer ---
 

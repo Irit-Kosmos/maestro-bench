@@ -65,8 +65,12 @@ export default defineNuxtPlugin({
         forget()
         nuxtApp.runWithContext(() => {
           const route = useRoute()
-          if (route.path !== '/login')
-            return navigateTo({ path: '/login', query: { next: route.fullPath, error: 'session_expired' } })
+          if (route.path !== '/login') {
+            return navigateTo({
+              path: '/login',
+              query: { next: route.fullPath, error: 'session_expired' },
+            })
+          }
         })
       },
     })

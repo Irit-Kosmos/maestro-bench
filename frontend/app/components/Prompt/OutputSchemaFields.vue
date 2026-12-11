@@ -28,7 +28,12 @@ const fields = defineModel<SchemaField[]>({ required: true })
 const errors = computed(() => schemaFieldErrors(fields.value))
 
 const typeItems = FIELD_TYPES.map(type => ({ label: type, value: type }))
-const itemItems = ITEM_TYPES.map(type => ({ label: type === 'object' ? 'objects' : type, value: type }))
+const itemItems = ITEM_TYPES.map(type => ({
+  label: type === 'object'
+    ? 'objects'
+    : type,
+  value: type,
+}))
 
 // The name to focus once the rows are drawn again, by the field's key
 const nameInputs = new Map<number, HTMLInputElement>()
@@ -51,20 +56,39 @@ watch(focusKey, async (key) => {
 }, { flush: 'post' })
 
 function update(key: number, change: Partial<SchemaField>) {
-  fields.value = fields.value.map(f => f.key === key ? { ...f, ...change } : f)
+  fields.value = fields.value.map(f => f.key === key
+    ? {
+        ...f,
+        ...change,
+      }
+    : f)
 }
 
 // A field that no longer holds fields loses the ones it had
 function replace(index: number, change: Partial<SchemaField>) {
-  const next = { ...fields.value[index]!, ...change }
+  const next = {
+    ...fields.value[index]!,
+    ...change,
+  }
   const end = fieldsEnd(fields.value, index)
-  const kept = hasFields(next) ? fields.value.slice(index + 1, end) : []
-  fields.value = [...fields.value.slice(0, index), next, ...kept, ...fields.value.slice(end)]
+  const kept = hasFields(next)
+    ? fields.value.slice(index + 1, end)
+    : []
+  fields.value = [
+    ...fields.value.slice(0, index),
+    next,
+    ...kept,
+    ...fields.value.slice(end),
+  ]
 }
 
 function insert(at: number, depth: number) {
   const field = newSchemaField(depth)
-  fields.value = [...fields.value.slice(0, at), field, ...fields.value.slice(at)]
+  fields.value = [
+    ...fields.value.slice(0, at),
+    field,
+    ...fields.value.slice(at),
+  ]
   focusKey.value = field.key
 }
 
@@ -79,7 +103,10 @@ function addInside(index: number) {
 }
 
 function remove(index: number) {
-  fields.value = [...fields.value.slice(0, index), ...fields.value.slice(fieldsEnd(fields.value, index))]
+  fields.value = [
+    ...fields.value.slice(0, index),
+    ...fields.value.slice(fieldsEnd(fields.value, index)),
+  ]
 }
 
 function onNameKeydown(event: KeyboardEvent, index: number) {
@@ -116,7 +143,10 @@ const addHere = computed(() => {
       return
     const end = fieldsEnd(fields.value, index) - 1
     const owner = fields.value[end]!.key
-    after.set(owner, [...(after.get(owner) ?? []), field])
+    after.set(owner, [
+      ...(after.get(owner) ?? []),
+      field,
+    ])
   })
   return after
 })

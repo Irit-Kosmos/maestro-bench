@@ -36,25 +36,70 @@ const { studies } = useStudies()
 const sections: { label?: string, items: NavItem[] }[] = [
   {
     items: [
-      { label: 'Dashboard', icon: 'i-ph-squares-four', to: '/', kbds: ['G', 'H'] },
-      { label: 'Studies', icon: 'i-ph-notebook', to: '/studies', kbds: ['G', 'Y'] },
+      {
+        label: 'Dashboard',
+        icon: 'i-ph-squares-four',
+        to: '/',
+        kbds: ['G', 'H'],
+      },
+      {
+        label: 'Studies',
+        icon: 'i-ph-notebook',
+        to: '/studies',
+        kbds: ['G', 'Y'],
+      },
     ],
   },
   {
     label: 'Evaluation',
     items: [
-      { label: 'Experiments', icon: 'i-ph-flask', to: '/experiments', kbds: ['G', 'E'] },
-      { label: 'Batches', icon: 'i-ph-arrows-split', to: '/batches', kbds: ['G', 'B'] },
-      { label: 'Analyses', icon: 'i-ph-chart-bar', to: '/analyses', kbds: ['G', 'N'] },
+      {
+        label: 'Experiments',
+        icon: 'i-ph-flask',
+        to: '/experiments',
+        kbds: ['G', 'E'],
+      },
+      {
+        label: 'Batches',
+        icon: 'i-ph-arrows-split',
+        to: '/batches',
+        kbds: ['G', 'B'],
+      },
+      {
+        label: 'Analyses',
+        icon: 'i-ph-chart-bar',
+        to: '/analyses',
+        kbds: ['G', 'N'],
+      },
     ],
   },
   {
     label: 'Library',
     items: [
-      { label: 'Datasets', icon: 'i-ph-database', to: '/datasets', kbds: ['G', 'D'] },
-      { label: 'Prompts', icon: 'i-ph-chat-text', to: '/prompts', kbds: ['G', 'P'] },
-      { label: 'Models', icon: 'i-ph-cpu', to: '/models', kbds: ['G', 'M'] },
-      { label: 'Agents', icon: 'i-ph-ghost', to: '/agents', kbds: ['G', 'A'] },
+      {
+        label: 'Datasets',
+        icon: 'i-ph-database',
+        to: '/datasets',
+        kbds: ['G', 'D'],
+      },
+      {
+        label: 'Prompts',
+        icon: 'i-ph-chat-text',
+        to: '/prompts',
+        kbds: ['G', 'P'],
+      },
+      {
+        label: 'Models',
+        icon: 'i-ph-cpu',
+        to: '/models',
+        kbds: ['G', 'M'],
+      },
+      {
+        label: 'Agents',
+        icon: 'i-ph-ghost',
+        to: '/agents',
+        kbds: ['G', 'A'],
+      },
     ],
   },
 ]
@@ -64,7 +109,9 @@ const MAX_STUDIES = 5
 const activeStudies = computed(() => studies.value.filter(study => study.status === 'active').slice(0, MAX_STUDIES))
 
 function isActive(to: string) {
-  return to === '/' ? relativePath.value === '/' : relativePath.value.startsWith(to)
+  return to === '/'
+    ? relativePath.value === '/'
+    : relativePath.value.startsWith(to)
 }
 
 const itemClass = 'group flex items-center gap-2 h-8 px-2 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-inverted'

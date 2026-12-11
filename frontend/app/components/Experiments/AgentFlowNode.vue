@@ -41,13 +41,19 @@ const order = inject<Ref<Map<string, number>>>('agentFlowOrder', ref(new Map()))
 
 const step = computed(() => order.value.get(props.data.key))
 const kicker = computed(() => {
-  const label = step.value ? `Step ${step.value}` : 'Step'
-  return aggregator.value ? `${label} · Aggregator` : label
+  const label = step.value
+    ? `Step ${step.value}`
+    : 'Step'
+  return aggregator.value
+    ? `${label} · Aggregator`
+    : label
 })
 
 const selectedPromptVersion = computed(() => {
   const id = props.data?.config?.prompt_version_id
-  return id ? promptVersions.value.find(v => v.id === id) : undefined
+  return id
+    ? promptVersions.value.find(v => v.id === id)
+    : undefined
 })
 
 const outputs = computed(() => (props.data?.config?.formulas ?? [])
@@ -64,12 +70,16 @@ const unmapped = computed(() => variables.value.filter(v => !inputMappings.value
 
 const promptDisplay = computed(() => {
   const version = selectedPromptVersion.value
-  return version ? `${version.prompt?.name || 'Unknown'} v${version.version}` : null
+  return version
+    ? `${version.prompt?.name || 'Unknown'} v${version.version}`
+    : null
 })
 
 const model = computed(() => {
   const id = props.data?.config?.model_id
-  return id ? models.value.find(m => m.id === id) : undefined
+  return id
+    ? models.value.find(m => m.id === id)
+    : undefined
 })
 </script>
 

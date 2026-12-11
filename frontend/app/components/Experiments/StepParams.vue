@@ -33,7 +33,9 @@ const props = defineProps<{
   compact?: boolean
 }>()
 
-const params = defineModel<StepParam[]>({ default: () => [] })
+const params = defineModel<StepParam[]>({
+  default: () => [],
+})
 
 interface Override {
   /** '' keeps the model's value */
@@ -53,7 +55,15 @@ function load() {
   overrides.value = Object.fromEntries(props.modelParams.map((p) => {
     const mine = own.get(p.name)
     const sent = mine?.sent !== false
-    return [p.name, { sent, text: mine && sent ? paramText(mine.value) : '' }]
+    return [
+      p.name,
+      {
+        sent,
+        text: mine && sent
+          ? paramText(mine.value)
+          : '',
+      },
+    ]
   }))
   extras.value = paramDrafts(params.value.filter(p => !modelNames.value.includes(p.name) && p.sent !== false))
   lastEmitted = JSON.stringify(params.value)
@@ -80,14 +90,24 @@ function collect(): StepParam[] {
     if (!override)
       continue
     if (!override.sent) {
-      own.push({ name: param.name, type: 'json', value: null, sent: false })
+      own.push({
+        name: param.name,
+        type: 'json',
+        value: null,
+        sent: false,
+      })
       continue
     }
-    const parsed = override.text === '' ? null : parseParamText(param.type, override.text)
+    const parsed = override.text === ''
+      ? null
+      : parseParamText(param.type, override.text)
     if (parsed?.ok && !sameParamValue(parsed.value, param.value))
       own.push({ name: param.name, type: param.type, value: parsed.value })
   }
-  return [...own, ...validDraftParams(extras.value, modelNames.value)]
+  return [
+    ...own,
+    ...validDraftParams(extras.value, modelNames.value),
+  ]
 }
 
 watch([overrides, extras], () => {
@@ -107,7 +127,9 @@ function isChanged(param: ModelParam) {
 // A boolean has no empty value: its switch shows the model's until the step sets its own
 function shownText(param: ModelParam) {
   const text = overrides.value[param.name]?.text ?? ''
-  return param.type === 'boolean' && text === '' ? paramText(param.value) : text
+  return param.type === 'boolean' && text === ''
+    ? paramText(param.value)
+    : text
 }
 
 function setText(param: ModelParam, text: string) {
@@ -130,8 +152,12 @@ useStepParamsCheck(() => props.stepKey, invalid)
 
 const changedCount = computed(() => props.modelParams.filter(isChanged).length + validDraftParams(extras.value, modelNames.value).length)
 const summary = computed(() => {
-  const own = props.modelParams.length === 0 ? 'none from the model' : `${props.modelParams.length} from the model`
-  return changedCount.value > 0 ? `${own} · ${changedCount.value} changed here` : own
+  const own = props.modelParams.length === 0
+    ? 'none from the model'
+    : `${props.modelParams.length} from the model`
+  return changedCount.value > 0
+    ? `${own} · ${changedCount.value} changed here`
+    : own
 })
 
 // Folded away unless the step already changes some

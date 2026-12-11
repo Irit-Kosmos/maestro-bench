@@ -39,8 +39,11 @@ const labelMap: Record<string, { label: string, icon: string }> = {
 }
 
 const breadcrumbs = computed(() => {
-  if (relativePath.value === '/')
-    return [{ label: 'Dashboard', icon: 'i-ph-squares-four' }]
+  if (relativePath.value === '/') {
+    return [
+      { label: 'Dashboard', icon: 'i-ph-squares-four' },
+    ]
+  }
 
   const paths = relativePath.value.split('/').filter(Boolean)
   const items: { label: string, to?: string, icon?: string }[] = []
@@ -51,8 +54,16 @@ const breadcrumbs = computed(() => {
     const mapped = labelMap[segment]
     const label = labels.value[currentPath]
       ?? mapped?.label
-      ?? (/^\d+$/.test(segment) ? `#${segment}` : segment)
-    items.push({ label, to: currentPath, icon: items.length === 0 ? mapped?.icon : undefined })
+      ?? (/^\d+$/.test(segment)
+        ? `#${segment}`
+        : segment)
+    items.push({
+      label,
+      to: currentPath,
+      icon: items.length === 0
+        ? mapped?.icon
+        : undefined,
+    })
   }
 
   // The current page is not a link to itself

@@ -44,7 +44,9 @@ const MARKED = /\uE000([^\uE001\uE002]*)\uE001([^\uE002]*)\uE002/g
 function asText(value: unknown): string {
   if (value === null || value === undefined)
     return 'None'
-  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+  return typeof value === 'object'
+    ? JSON.stringify(value)
+    : String(value)
 }
 
 /** The value of each variable, with the row, the mappings and the steps that run before this one */
@@ -58,8 +60,14 @@ export function previewValues(
 
   // Without mappings the agent gets the whole row
   if (!mappings?.length) {
-    for (const [name, value] of Object.entries(row))
-      values[name] = { text: asText(value), kind: value === null || value === undefined ? 'missing' : 'value' }
+    for (const [name, value] of Object.entries(row)) {
+      values[name] = {
+        text: asText(value),
+        kind: value === null || value === undefined
+          ? 'missing'
+          : 'value',
+      }
+    }
     return values
   }
 
@@ -71,12 +79,24 @@ export function previewValues(
     }
     else if (mapping.source === 'dataset') {
       const value = mapping.sourceColumn ? row[mapping.sourceColumn] : undefined
-      values[mapping.variable] = { text: asText(value), kind: value === null || value === undefined ? 'missing' : 'value' }
+      values[mapping.variable] = {
+        text: asText(value),
+        kind: value === null || value === undefined
+          ? 'missing'
+          : 'value',
+      }
     }
     else {
       const step = upstreamSteps.find(candidate => candidate.key === mappingSource(mapping))
-      const path = mapping.sourcePath ? `: ${mapping.sourcePath}` : ''
-      values[mapping.variable] = { text: step ? `‹${step.label}${path}›` : '‹no agent chosen›', kind: 'stand-in' }
+      const path = mapping.sourcePath
+        ? `: ${mapping.sourcePath}`
+        : ''
+      values[mapping.variable] = {
+        text: step
+          ? `‹${step.label}${path}›`
+          : '‹no agent chosen›',
+        kind: 'stand-in',
+      }
     }
   }
 
@@ -105,12 +125,18 @@ export function splitRendered(rendered: string): RenderedSegment[] {
   const segments: RenderedSegment[] = []
   let cursor = 0
   for (const match of rendered.matchAll(MARKED)) {
-    if (match.index > cursor)
-      segments.push({ text: rendered.slice(cursor, match.index) })
+    if (match.index > cursor) {
+      segments.push({
+        text: rendered.slice(cursor, match.index),
+      })
+    }
     segments.push({ text: match[2]!, variable: match[1]! })
     cursor = match.index + match[0].length
   }
-  if (cursor < rendered.length)
-    segments.push({ text: rendered.slice(cursor) })
+  if (cursor < rendered.length) {
+    segments.push({
+      text: rendered.slice(cursor),
+    })
+  }
   return segments
 }

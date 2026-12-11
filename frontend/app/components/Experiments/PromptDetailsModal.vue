@@ -36,7 +36,9 @@ const name = computed(() => props.promptVersionDetails?.prompt?.name ?? 'Prompt'
 // "1.2" reads as a version once it has a "v"; "v2" or "beta" already do
 const version = computed(() => {
   const label = props.promptVersionDetails?.version ?? ''
-  return /^\d/.test(label) ? `v${label}` : label
+  return /^\d/.test(label)
+    ? `v${label}`
+    : label
 })
 const variables = computed(() => parseVariables(props.promptVersionDetails?.variables || ''))
 const isEmpty = computed(() => !props.promptVersionDetails?.system_prompt && !props.promptVersionDetails?.user_prompt)

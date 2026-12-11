@@ -45,7 +45,13 @@ export const STATUS_ORDER: string[] = Object.keys(STATUSES)
 
 const isKnownStatus = (value: unknown): value is KnownStatus => typeof value === 'string' && value in STATUSES
 
-const presentStatus = (value: unknown) => isKnownStatus(value) ? STATUSES[value] : { label: String(value) }
+function presentStatus(value: unknown) {
+  return isKnownStatus(value)
+    ? STATUSES[value]
+    : {
+        label: String(value),
+      }
+}
 
 /** Where a run stands, in the order a run goes through them. */
 export function statusFilter<T>(status: (item: T) => string | null | undefined): FilterSpec<T> {
@@ -67,7 +73,9 @@ export function earlierRunsFilter<T>(statuses: (item: T) => readonly string[] | 
     label: 'Earlier runs',
     icon: 'i-ph-clock-counter-clockwise-bold',
     plural: 'statuses',
-    value: item => [...new Set(statuses(item))],
+    value: item => [
+      ...new Set(statuses(item)),
+    ],
     present: presentStatus,
     compare: byOrder(Object.keys(STATUSES)),
   }
@@ -119,7 +127,12 @@ const DATE_RANGES = [
 const OLDER = { value: 'older', label: 'Older than 90 days' } as const
 
 /** The window each period of the dashboard stands for; "all" is none. */
-export const DASHBOARD_DATE_RANGES = { '24h': 'day', '7d': 'week', '30d': 'month', '90d': 'quarter' } as const
+export const DASHBOARD_DATE_RANGES = {
+  '24h': 'day',
+  '7d': 'week',
+  '30d': 'month',
+  '90d': 'quarter',
+} as const
 
 /** The ranges a date falls in, from the narrowest to the widest; "older" when it is in none. Nothing for an unreadable date. */
 export function dateRanges(date: string, now = Date.now()): string[] {
@@ -127,7 +140,9 @@ export function dateRanges(date: string, now = Date.now()): string[] {
   if (Number.isNaN(age))
     return []
   const ranges: string[] = DATE_RANGES.filter(range => age <= range.days * DAY_MS).map(range => range.value)
-  return ranges.length ? ranges : [OLDER.value]
+  return ranges.length
+    ? ranges
+    : [OLDER.value]
 }
 
 /** How long ago something happened, as one of a few windows. */
@@ -141,7 +156,9 @@ export function dateFilter<T>(date: (item: T) => string | null | undefined, labe
     multiple: false,
     value: (item) => {
       const value = date(item)
-      return value ? dateRanges(value) : undefined
+      return value
+        ? dateRanges(value)
+        : undefined
     },
     present: value => ({ label: labels.get(String(value)) ?? String(value) }),
     compare: byOrder(options.map(option => option.value)),
@@ -168,9 +185,15 @@ export function runsFilter<T>(executions: (item: T) => number | null | undefined
       const count = executions(item)
       if (count == null)
         return undefined
-      return count === 0 ? 'none' : count > experiments(item) ? 'several' : 'once'
+      return count === 0
+        ? 'none'
+        : count > experiments(item)
+          ? 'several'
+          : 'once'
     },
-    present: value => RUNS[value as keyof typeof RUNS] ?? { label: String(value) },
+    present: value => RUNS[value as keyof typeof RUNS] ?? {
+      label: String(value),
+    },
     compare: byOrder(Object.keys(RUNS)),
   }
 }
@@ -191,9 +214,13 @@ export function failuresFilter<T>(latest: (item: T) => { status?: string | null,
       const run = latest(item)
       if (!run)
         return undefined
-      return hasFailures(run) ? 'failed' : 'clean'
+      return hasFailures(run)
+        ? 'failed'
+        : 'clean'
     },
-    present: value => FAILURES[value as keyof typeof FAILURES] ?? { label: String(value) },
+    present: value => FAILURES[value as keyof typeof FAILURES] ?? {
+      label: String(value),
+    },
     compare: byOrder(Object.keys(FAILURES)),
   }
 }
@@ -217,7 +244,10 @@ export function tagsFilter<T>(tags: (item: T) => readonly Tag[] | null | undefin
         colors.set(tag.name, tag.color)
       return found.map(tag => tag.name)
     },
-    present: value => ({ label: String(value), dot: tagDot(colors.get(String(value)) ?? 'gray') }),
+    present: value => ({
+      label: String(value),
+      dot: tagDot(colors.get(String(value)) ?? 'gray'),
+    }),
   }
 }
 
@@ -225,5 +255,13 @@ export function tagsFilter<T>(tags: (item: T) => readonly Tag[] | null | undefin
 export function filterByTag(state: FilterState, name: string): FilterState {
   const current = state[TAGS_KEY]
   const alone = current?.values.length === 1 && current.values[0] === name
-  return { ...state, [TAGS_KEY]: alone ? emptyFilterEntry() : { mode: 'include', values: [name] } }
+  return {
+    ...state,
+    [TAGS_KEY]: alone
+      ? emptyFilterEntry()
+      : {
+          mode: 'include',
+          values: [name],
+        },
+  }
 }

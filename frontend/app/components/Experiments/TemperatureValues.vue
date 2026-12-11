@@ -39,7 +39,9 @@ function parse(raw: string): number | null {
   if (text === '')
     return null
   const value = Number(text)
-  return Number.isFinite(value) && value >= 0 && value <= MAX ? Math.round(value * 100) / 100 : null
+  return Number.isFinite(value) && value >= 0 && value <= MAX
+    ? Math.round(value * 100) / 100
+    : null
 }
 
 const parsed = computed(() => parse(draft.value))
@@ -72,7 +74,9 @@ function remove(value: number) {
 const baseLabel = computed(() => {
   if (props.base !== null)
     return String(props.base)
-  return props.modelDefault != null ? `Default (${props.modelDefault})` : 'Model default'
+  return props.modelDefault != null
+    ? `Default (${props.modelDefault})`
+    : 'Model default'
 })
 </script>
 

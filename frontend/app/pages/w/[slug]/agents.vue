@@ -73,13 +73,19 @@ const rows = computed<AgentRow[]>(() => {
   const modelsById = new Map((models.value ?? []).map(model => [model.id, model]))
   return (agents.value ?? [])
     .map((agent) => {
-      const version = agent.default_prompt_version_id == null ? undefined : versions.get(agent.default_prompt_version_id)
+      const version = agent.default_prompt_version_id == null
+        ? undefined
+        : versions.get(agent.default_prompt_version_id)
       return {
         ...agent,
         kind: agent.kind ?? 'llm',
         tags: agent.tags ?? [],
-        prompt_label: version ? `${version.prompt?.name || 'Unknown'} v${version.version}` : null,
-        model: agent.default_model_id == null ? null : modelsById.get(agent.default_model_id) ?? null,
+        prompt_label: version
+          ? `${version.prompt?.name || 'Unknown'} v${version.version}`
+          : null,
+        model: agent.default_model_id == null
+          ? null
+          : modelsById.get(agent.default_model_id) ?? null,
       }
     })
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -98,13 +104,32 @@ const columns = [
     render: (row: AgentRow) => h('span', { class: 'flex min-h-9 min-w-0 items-center gap-3' }, [
       // The tile is what tells an aggregator from a model call at a glance
       h('span', {
-        'class': ['flex size-7 shrink-0 items-center justify-center rounded-md', row.kind === 'aggregator' ? 'bg-info/10 text-info' : 'bg-elevated text-muted'],
+        'class': [
+          'flex size-7 shrink-0 items-center justify-center rounded-md',
+          row.kind === 'aggregator'
+            ? 'bg-info/10 text-info'
+            : 'bg-elevated text-muted',
+        ],
         'aria-hidden': 'true',
-      }, [h(UIcon, { name: row.kind === 'aggregator' ? 'i-ph-function-bold' : 'i-ph-ghost-bold', class: 'size-4' })]),
+      }, [
+        h(UIcon, {
+          name: row.kind === 'aggregator'
+            ? 'i-ph-function-bold'
+            : 'i-ph-ghost-bold',
+          class: 'size-4',
+        }),
+      ]),
       h('span', { class: 'truncate', title: row.description ?? undefined }, row.name),
     ]),
   },
-  { key: 'kind', width: 136, label: 'Type', formatter: (_: unknown, row: AgentRow) => row.kind === 'aggregator' ? 'Aggregator' : 'LLM' },
+  {
+    key: 'kind',
+    width: 136,
+    label: 'Type',
+    formatter: (_: unknown, row: AgentRow) => row.kind === 'aggregator'
+      ? 'Aggregator'
+      : 'LLM',
+  },
   {
     key: 'tags',
     width: 240,
@@ -112,8 +137,18 @@ const columns = [
     // What the search reads; the cell below shows the chips
     formatter: (_: unknown, row: AgentRow) => row.tags.map(tag => tag.name).join(' '),
   },
-  { key: 'default_prompt_version_id', width: 170, label: 'Prompt', formatter: (_: unknown, row: AgentRow) => row.prompt_label ?? '' },
-  { key: 'default_model_id', width: 180, label: 'Model', formatter: (_: unknown, row: AgentRow) => row.model?.name ?? '' },
+  {
+    key: 'default_prompt_version_id',
+    width: 170,
+    label: 'Prompt',
+    formatter: (_: unknown, row: AgentRow) => row.prompt_label ?? '',
+  },
+  {
+    key: 'default_model_id',
+    width: 180,
+    label: 'Model',
+    formatter: (_: unknown, row: AgentRow) => row.model?.name ?? '',
+  },
   { key: 'created_at', width: 136, label: 'Created' },
 ]
 
@@ -129,7 +164,9 @@ const filters: FilterSpec<AgentRow>[] = [
     icon: 'i-ph-shapes-bold',
     multiple: false,
     value: agent => agent.kind,
-    present: value => KINDS[value as AgentKind] ?? { label: String(value) },
+    present: value => KINDS[value as AgentKind] ?? {
+      label: String(value),
+    },
     compare: byOrder(Object.keys(KINDS)),
   },
   {
@@ -152,7 +189,9 @@ const groups: GroupSpec<AgentRow>[] = [
     label: 'Type',
     icon: 'i-ph-shapes-bold',
     value: agent => agent.kind,
-    present: value => KINDS[value as AgentKind] ?? { label: String(value) },
+    present: value => KINDS[value as AgentKind] ?? {
+      label: String(value),
+    },
     compare: byOrder(Object.keys(KINDS)),
   },
   {
@@ -258,7 +297,9 @@ async function handleCreateAgent(data: any) {
     await refreshAll()
   }
   else {
-    showCreateError(data.kind === 'aggregator' ? 'Aggregator' : 'Agent', result.error)
+    showCreateError(data.kind === 'aggregator'
+      ? 'Aggregator'
+      : 'Agent', result.error)
   }
 }
 

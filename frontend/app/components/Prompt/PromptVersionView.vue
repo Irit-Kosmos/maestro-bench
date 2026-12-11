@@ -56,7 +56,9 @@ const isEmpty = computed(() => !props.version.system_prompt && !props.version.us
 
 const baseItems = computed<DropdownMenuItem[][]>(() => [
   props.bases.map(candidate => ({
-    label: candidate.is_default ? `${candidate.version} · Default` : candidate.version,
+    label: candidate.is_default
+      ? `${candidate.version} · Default`
+      : candidate.version,
     type: 'checkbox' as const,
     checked: candidate.id === props.base?.id,
     onSelect: () => emit('selectBase', candidate.id),
@@ -68,7 +70,12 @@ const segmentClass = 'h-6 rounded-sm px-2.5 text-xs font-medium outline-none foc
 
 const menuItems = computed<DropdownMenuItem[][]>(() => [
   [
-    { label: 'Set as default', icon: 'i-ph-star-bold', disabled: props.version.is_default, onSelect: () => emit('setDefault') },
+    {
+      label: 'Set as default',
+      icon: 'i-ph-star-bold',
+      disabled: props.version.is_default,
+      onSelect: () => emit('setDefault'),
+    },
     {
       label: props.version.is_active ? 'Deactivate' : 'Activate',
       icon: 'i-ph-power-bold',
@@ -76,7 +83,12 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
     },
   ],
   [
-    { label: 'Delete', icon: 'i-ph-trash-bold', color: 'error', onSelect: () => emit('delete') },
+    {
+      label: 'Delete',
+      icon: 'i-ph-trash-bold',
+      color: 'error',
+      onSelect: () => emit('delete'),
+    },
   ],
 ])
 </script>

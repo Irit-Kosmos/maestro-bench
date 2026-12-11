@@ -43,7 +43,10 @@ export function useStepParamsCheck(stepKey: MaybeRefOrGetter<string | undefined>
       invalidEditors.delete(key)
   }
 
-  watch([() => toValue(stepKey), () => toValue(invalid)], ([key, value], previous) => {
+  watch([
+    () => toValue(stepKey),
+    () => toValue(invalid),
+  ], ([key, value], previous) => {
     const previousKey = previous?.[0]
     if (previousKey && previousKey !== key)
       set(previousKey, false)

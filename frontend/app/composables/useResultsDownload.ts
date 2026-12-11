@@ -50,11 +50,15 @@ export function useResultsDownload() {
   async function fetchFile(request: string, fallbackName: string): Promise<Response> {
     const response = await fetch(`${runtimeConfig.public.BACK_URL}${scopeApiPath(request, route.path)}`, {
       // A public link is read without an account
-      credentials: shareOfPath(route.path) ? 'omit' : 'include',
+      credentials: shareOfPath(route.path)
+        ? 'omit'
+        : 'include',
     })
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      throw new Error(typeof errorData.detail === 'string' ? errorData.detail : `HTTP ${response.status}`)
+      throw new Error(typeof errorData.detail === 'string'
+        ? errorData.detail
+        : `HTTP ${response.status}`)
     }
     save(await response.blob(), filenameOf(response, fallbackName))
     return response
@@ -84,7 +88,9 @@ export function useResultsDownload() {
       const skipped = Number(response.headers.get('X-Skipped-Experiments') ?? 0)
       if (skipped > 0) {
         info(
-          `${skipped} ${skipped > 1 ? 'experiments were' : 'experiment was'} left out`,
+          `${skipped} ${skipped > 1
+            ? 'experiments were'
+            : 'experiment was'} left out`,
           'Only experiments with a completed execution have results to download.',
         )
       }
@@ -105,8 +111,14 @@ export function useResultsDownload() {
   /** Batches (all their experiments) and experiments, in one file */
   function downloadSelection({ batchIds = [], experimentIds = [] }: { batchIds?: number[], experimentIds?: number[] }) {
     const query = new URLSearchParams([
-      ...batchIds.map(id => ['batch_id', String(id)]),
-      ...experimentIds.map(id => ['experiment_id', String(id)]),
+      ...batchIds.map(id => [
+        'batch_id',
+        String(id),
+      ]),
+      ...experimentIds.map(id => [
+        'experiment_id',
+        String(id),
+      ]),
     ])
     return downloadZip(`/results/download?${query}`)
   }

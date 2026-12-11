@@ -35,8 +35,12 @@ export default defineNuxtPlugin({
       const from = router.currentRoute.value.path
       if (typeof to === 'string')
         return scopedPath(to, from) as T
-      if (to && typeof to === 'object' && 'path' in to && typeof to.path === 'string')
-        return { ...to, path: scopedPath(to.path, from) }
+      if (to && typeof to === 'object' && 'path' in to && typeof to.path === 'string') {
+        return {
+          ...to,
+          path: scopedPath(to.path, from),
+        }
+      }
       return to
     }
 

@@ -62,7 +62,9 @@ function step(by: number) {
 
 const values = computed(() => {
   const row = rows.value[rowIndex.value]
-  return row ? previewValues(props.mappings, props.variables, row, props.upstreamSteps) : null
+  return row
+    ? previewValues(props.mappings, props.variables, row, props.upstreamSteps)
+    : null
 })
 
 const rendered = ref<{ system: string, user: string } | null>(null)
@@ -89,7 +91,13 @@ async function render() {
   error.value = result.success ? null : result.error
 }
 
-watchDebounced([open, view, values, () => props.version?.system_prompt, () => props.version?.user_prompt], render, { debounce: 200, immediate: true })
+watchDebounced([
+  open,
+  view,
+  values,
+  () => props.version?.system_prompt,
+  () => props.version?.user_prompt,
+], render, { debounce: 200, immediate: true })
 
 const segmentClass = 'h-6 rounded-sm px-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-inverted aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
 </script>

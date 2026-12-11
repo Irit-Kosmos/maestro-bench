@@ -43,7 +43,9 @@ const { headers, isReadOnly, version } = props.editor
 
 function textOf(header: string): string {
   void version.value
-  return props.row ? cellText(props.row.values[header]) : ''
+  return props.row
+    ? cellText(props.row.values[header])
+    : ''
 }
 
 function canEdit(header: string): boolean {

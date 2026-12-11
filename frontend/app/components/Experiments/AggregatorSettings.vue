@@ -58,7 +58,12 @@ function nameInvalid(index: number) {
 }
 
 function patch(index: number, change: Partial<FormulaOutput>) {
-  emit('update', 'formulas', formulas.value.map((f, i) => i === index ? { ...f, ...change } : f))
+  emit('update', 'formulas', formulas.value.map((f, i) => i === index
+    ? {
+        ...f,
+        ...change,
+      }
+    : f))
 }
 
 const formulaInputs = useTemplateRef<{ inputRef: HTMLInputElement }[]>('formulaInputs')
@@ -68,7 +73,10 @@ async function addOutput() {
   let n = formulas.value.length + 1
   while (taken.has(`output_${n}`))
     n++
-  emit('update', 'formulas', [...formulas.value, { name: `output_${n}`, formula: '' }])
+  emit('update', 'formulas', [
+    ...formulas.value,
+    { name: `output_${n}`, formula: '' },
+  ])
   await nextTick()
   formulaInputs.value?.at(-1)?.inputRef?.focus()
 }

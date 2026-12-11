@@ -178,23 +178,33 @@ function updateSamplingType(value: string) {
 }
 
 function updateSamplingSize(value: string) {
-  const num = value ? Number.parseInt(value) : undefined
+  const num = value
+    ? Number.parseInt(value)
+    : undefined
   emit('update:samplingSize', num)
 }
 
 function updateSamplingSeed(value: string) {
   // Empty means a seed drawn at creation; anything else is a whole number
-  const num = value === '' ? undefined : Number.parseInt(value)
-  emit('update:samplingSeed', Number.isNaN(num) ? undefined : num)
+  const num = value === ''
+    ? undefined
+    : Number.parseInt(value)
+  emit('update:samplingSeed', Number.isNaN(num)
+    ? undefined
+    : num)
 }
 
 function updateSamplingStartRow(value: string) {
-  const num = value ? Number.parseInt(value) : undefined
+  const num = value
+    ? Number.parseInt(value)
+    : undefined
   emit('update:samplingStartRow', num)
 }
 
 function updateSamplingEndRow(value: string) {
-  const num = value ? Number.parseInt(value) : undefined
+  const num = value
+    ? Number.parseInt(value)
+    : undefined
   emit('update:samplingEndRow', num)
 }
 

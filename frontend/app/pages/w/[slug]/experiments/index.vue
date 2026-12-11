@@ -46,21 +46,36 @@ const route = useRoute()
 // Quick test runs (a handful of rows) crowd the list, so they can be filtered out. The choice is remembered per browser
 const rowsEntry = useLocalStorage<FilterEntry>(workspaceStorageKey('maestro:experiments-rows-filter'), emptyFilterEntry())
 
-const failures = failuresFilter<Experiment>(exp => exp.execution_count ? { status: exp.execution_statuses?.[0], rows_failed: exp.rows_failed } : undefined)
+const failures = failuresFilter<Experiment>(exp => exp.execution_count
+  ? { status: exp.execution_statuses?.[0], rows_failed: exp.rows_failed }
+  : undefined)
 const lastRunFilter = dateFilter<Experiment>(exp => exp.last_run_at, 'Last run')
 
 // A link such as /experiments?batch=<id> opens the list on one batch, and the dashboard's
 // /experiments?failures=1&range=7d on what its count was made of
 const batchFromLink = Number(route.query.batch) || undefined
 const seeded: FilterState = {}
-if (route.query.failures)
-  seeded[failures.key] = { mode: 'include', values: ['failed'] }
+if (route.query.failures) {
+  seeded[failures.key] = {
+    mode: 'include',
+    values: ['failed'],
+  }
+}
 const rangeFromLink = DASHBOARD_DATE_RANGES[route.query.range as keyof typeof DASHBOARD_DATE_RANGES]
-if (rangeFromLink)
-  seeded[lastRunFilter.key] = { mode: 'include', values: [rangeFromLink] }
+if (rangeFromLink) {
+  seeded[lastRunFilter.key] = {
+    mode: 'include',
+    values: [rangeFromLink],
+  }
+}
 const filterState = ref<FilterState>({
   rows: rowsEntry.value,
-  batch: batchFromLink ? { mode: 'include', values: [batchFromLink] } : emptyFilterEntry(),
+  batch: batchFromLink
+    ? {
+        mode: 'include',
+        values: [batchFromLink],
+      }
+    : emptyFilterEntry(),
   ...seeded,
 })
 
@@ -111,7 +126,12 @@ const columns = computed(() => [
     // The one column without a width: it takes what the others leave, and truncates
     // A batch's experiments drop the batch prefix: the Batch column already says it
     formatter: (_: any, row: Experiment) => shortExperimentName(row.name, row.batch_name),
-    render: (row: Experiment, hint?: string) => h(ExperimentsName, { name: row.name, batchName: row.batch_name, hint, stacked: true }),
+    render: (row: Experiment, hint?: string) => h(ExperimentsName, {
+      name: row.name,
+      batchName: row.batch_name,
+      hint,
+      stacked: true,
+    }),
   },
   {
     key: 'dataset',
@@ -138,7 +158,9 @@ const columns = computed(() => [
     width: 104,
     label: 'Executions',
     class: figureClass,
-    formatter: (count: number | undefined) => count ? String(count) : '—',
+    formatter: (count: number | undefined) => count
+      ? String(count)
+      : '—',
   },
   {
     key: 'total_tokens',
@@ -175,7 +197,11 @@ const columns = computed(() => [
 
 // Batches are told apart by id, but read by the name their experiments carry
 const batchNames = computed(() => new Map((experiments.value ?? []).flatMap(exp =>
-  exp.batch_id ? [[exp.batch_id, exp.batch_name || `Batch #${exp.batch_id}`] as const] : [],
+  exp.batch_id
+    ? [
+        [exp.batch_id, exp.batch_name || `Batch #${exp.batch_id}`] as const,
+      ]
+    : [],
 )))
 
 // The experiments of a batch sit together under it, the others stay where their date puts them
@@ -225,8 +251,16 @@ const filters = computed<FilterSpec<Experiment>[]>(() => [
     label: 'Rows',
     icon: 'i-ph-rows-bold',
     // Unknown until the run has results, which is neither small nor not
-    value: exp => exp.row_count == null ? undefined : isSmallSample(exp.row_count) ? 'small' : 'full',
-    present: value => ({ label: value === 'small' ? `Under ${SMALL_SAMPLE_ROWS} rows` : `${SMALL_SAMPLE_ROWS} rows or more` }),
+    value: exp => exp.row_count == null
+      ? undefined
+      : isSmallSample(exp.row_count)
+        ? 'small'
+        : 'full',
+    present: value => ({
+      label: value === 'small'
+        ? `Under ${SMALL_SAMPLE_ROWS} rows`
+        : `${SMALL_SAMPLE_ROWS} rows or more`,
+    }),
     compare: byOrder(['small', 'full']),
   },
   runsFilter(exp => exp.execution_count),
@@ -268,7 +302,9 @@ async function handleViewExperiment(id: number) {
 // The experiments without one are left out, and said so
 async function analyze(ids: readonly number[]) {
   const picked = (experiments.value ?? []).filter(exp => ids.includes(exp.id))
-  const runs = picked.flatMap(exp => exp.latest_analyzable_execution_id ? [exp.latest_analyzable_execution_id] : [])
+  const runs = picked.flatMap(exp => exp.latest_analyzable_execution_id
+    ? [exp.latest_analyzable_execution_id]
+    : [])
   if (!runs.length) {
     info('Nothing to analyze', 'Only experiments with a completed run and its results can be analyzed.')
     return
@@ -280,7 +316,12 @@ async function analyze(ids: readonly number[]) {
   // Oldest first, as the experiment page sends them
   await navigateTo({
     path: '/analyses/new',
-    query: { executions: runs.sort((a, b) => a - b).join(','), ...(picked.length === 1 ? { name: picked[0]!.name } : {}) },
+    query: {
+      executions: runs.sort((a, b) => a - b).join(','),
+      ...(picked.length === 1
+        ? { name: picked[0]!.name }
+        : {}),
+    },
   })
 }
 

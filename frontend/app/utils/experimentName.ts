@@ -29,12 +29,20 @@ export interface ExperimentNameParts {
 }
 
 export function splitExperimentName(name: string, batchName?: string | null): ExperimentNameParts {
-  const prefix = batchName ? batchName + SEPARATOR : null
+  const prefix = batchName
+    ? batchName + SEPARATOR
+    : null
   // A renamed batch no longer matches its experiments' names: keep those whole rather than guess
   if (prefix && name.startsWith(prefix) && name.length > prefix.length) {
-    return { segments: name.slice(prefix.length).split(SEPARATOR), batch: batchName ?? null }
+    return {
+      segments: name.slice(prefix.length).split(SEPARATOR),
+      batch: batchName ?? null,
+    }
   }
-  return { segments: [name], batch: null }
+  return {
+    segments: [name],
+    batch: null,
+  }
 }
 
 /** Plain-text form, e.g. for search */

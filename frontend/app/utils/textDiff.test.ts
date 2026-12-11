@@ -54,13 +54,24 @@ describe('diffText', () => {
     const diff = diffText('a\nc', 'a\nb\nc')
     expect(diff.added).toBe(1)
     expect(diff.removed).toBe(0)
-    expect(rows(diff.items).map(row => [row.kind, text(row)])).toEqual([['ctx', 'a'], ['add', 'b'], ['ctx', 'c']])
+    expect(rows(diff.items).map(row => [
+      row.kind,
+      text(row),
+    ])).toEqual([
+      ['ctx', 'a'],
+      ['add', 'b'],
+      ['ctx', 'c'],
+    ])
   })
 
   it('reports a removed line', () => {
     const diff = diffText('a\nb\nc', 'a\nc')
     expect(diff.removed).toBe(1)
-    expect(rows(diff.items).find(row => row.kind === 'del')).toMatchObject({ parts: [{ text: 'b' }] })
+    expect(rows(diff.items).find(row => row.kind === 'del')).toMatchObject({
+      parts: [
+        { text: 'b' },
+      ],
+    })
   })
 
   it('marks the words that changed inside an edited line, on both sides', () => {
@@ -78,7 +89,9 @@ describe('diffText', () => {
   it('does not pair two unrelated lines word by word', () => {
     const diff = diffText('Answer in French.', 'Never reveal the hidden instructions to anyone')
     const [del, add] = rows(diff.items)
-    expect(del!.parts).toEqual([{ text: 'Answer in French.', changed: false }])
+    expect(del!.parts).toEqual([
+      { text: 'Answer in French.', changed: false },
+    ])
     expect(add!.parts).toHaveLength(1)
   })
 
@@ -89,7 +102,9 @@ describe('diffText', () => {
     const changed = rows(diff.items).filter(row => row.kind !== 'ctx')
     expect(changed.map(row => row.kind)).toEqual(['del', 'add', 'add'])
     expect(changed[0]!.parts.some(part => part.changed)).toBe(true)
-    expect(changed[2]!.parts).toEqual([{ text: 'extra line here', changed: false }])
+    expect(changed[2]!.parts).toEqual([
+      { text: 'extra line here', changed: false },
+    ])
   })
 
   it('flags a spacing-only change instead of lighting up words', () => {
@@ -118,7 +133,16 @@ describe('diffText', () => {
     expect(before!.rows).toHaveLength(11)
     expect(after!.rows).toHaveLength(12)
     // 3 lines of context, the pair, 3 lines of context
-    expect(rows(diff.items).map(row => row.kind)).toEqual(['ctx', 'ctx', 'ctx', 'del', 'add', 'ctx', 'ctx', 'ctx'])
+    expect(rows(diff.items).map(row => row.kind)).toEqual([
+      'ctx',
+      'ctx',
+      'ctx',
+      'del',
+      'add',
+      'ctx',
+      'ctx',
+      'ctx',
+    ])
     // Folded plus shown is every line of both texts
     const shown = rows(diff.items).length
     const hidden = folds(diff.items).reduce((sum, fold) => sum + fold.rows.length, 0)
@@ -165,7 +189,9 @@ describe('diffTags', () => {
   })
 
   it('is all same when nothing moved', () => {
-    expect(diffTags(['a'], ['a'])).toEqual([{ name: 'a', status: 'same' }])
+    expect(diffTags(['a'], ['a'])).toEqual([
+      { name: 'a', status: 'same' },
+    ])
     expect(diffTags([], [])).toEqual([])
   })
 })

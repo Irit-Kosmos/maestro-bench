@@ -39,7 +39,10 @@ export function useWorkspaces() {
   /** The workspace to open when the URL names none: the one used last, else the first. */
   function defaultSlug(preferred?: string | null): string | null {
     const known = workspaces.value ?? []
-    for (const candidate of [preferred, lastUsedSlug()]) {
+    for (const candidate of [
+      preferred,
+      lastUsedSlug(),
+    ]) {
       if (candidate && known.some(w => w.slug === candidate))
         return candidate
     }
@@ -70,10 +73,23 @@ export function useWorkspaces() {
   }
 
   async function create(name: string): Promise<Workspace> {
-    const created = await useNuxtApp().$api<Workspace>('/workspaces', { method: 'POST', body: { name } })
-    workspaces.value = [...(workspaces.value ?? []), created]
+    const created = await useNuxtApp().$api<Workspace>('/workspaces', {
+      method: 'POST',
+      body: { name },
+    })
+    workspaces.value = [
+      ...(workspaces.value ?? []),
+      created,
+    ]
     return created
   }
 
-  return { workspaces, load, defaultSlug, remember, open, create }
+  return {
+    workspaces,
+    load,
+    defaultSlug,
+    remember,
+    open,
+    create,
+  }
 }

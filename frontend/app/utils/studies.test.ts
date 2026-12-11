@@ -58,7 +58,12 @@ describe('studyCoverage', () => {
   ]
 
   it('counts, per study, how many of the items it holds', () => {
-    expect([...studyCoverage(memberships, [10, 11])]).toEqual([[1, 2], [2, 1]])
+    expect([
+      ...studyCoverage(memberships, [10, 11]),
+    ]).toEqual([
+      [1, 2],
+      [2, 1],
+    ])
   })
 
   it('leaves out studies without any of the items', () => {

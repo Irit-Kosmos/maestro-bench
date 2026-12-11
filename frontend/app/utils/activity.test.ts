@@ -30,7 +30,9 @@ function event(type: StudyActivityEvent['type'], at: string, extra: Partial<Stud
   return {
     type,
     at,
-    actor: type === 'item_added' ? alice : null,
+    actor: type === 'item_added'
+      ? alice
+      : null,
     item: { kind: 'experiment', item_id: counter, name: `Run ${counter}` },
     note: null,
     ...extra,
@@ -54,7 +56,10 @@ describe('groupActivity', () => {
   })
 
   it('leaves short runs as they are', () => {
-    const rows = groupActivity([added('2026-10-06T20:02:00Z'), added('2026-10-06T20:01:00Z')])
+    const rows = groupActivity([
+      added('2026-10-06T20:02:00Z'),
+      added('2026-10-06T20:01:00Z'),
+    ])
 
     expect(rows.map(row => row.kind)).toEqual(['event', 'event'])
   })
@@ -86,11 +91,15 @@ describe('groupActivity', () => {
     ])
 
     expect(rows.map(row => row.kind)).toEqual(['group', 'group'])
-    expect(rows.map(row => row.kind === 'group' ? row.events.length : 0)).toEqual([3, 3])
+    expect(rows.map(row => row.kind === 'group'
+      ? row.events.length
+      : 0)).toEqual([3, 3])
   })
 
   it('never folds notes, and a note ends the run', () => {
-    const note = event('note', '2026-10-06T20:02:30Z', { item: { kind: 'study', item_id: 1, name: 'S' } })
+    const note = event('note', '2026-10-06T20:02:30Z', {
+      item: { kind: 'study', item_id: 1, name: 'S' },
+    })
     const rows = groupActivity([
       added('2026-10-06T20:04:00Z'),
       added('2026-10-06T20:03:00Z'),
@@ -99,13 +108,26 @@ describe('groupActivity', () => {
       added('2026-10-06T20:01:00Z'),
     ])
 
-    expect(rows.map(row => row.kind)).toEqual(['event', 'event', 'event', 'event', 'event'])
+    expect(rows.map(row => row.kind)).toEqual([
+      'event',
+      'event',
+      'event',
+      'event',
+      'event',
+    ])
   })
 
   it('keeps the key of a fold when a newer line joins it', () => {
-    const older = [added('2026-10-06T20:02:00Z'), added('2026-10-06T20:01:00Z'), added('2026-10-06T20:00:00Z')]
+    const older = [
+      added('2026-10-06T20:02:00Z'),
+      added('2026-10-06T20:01:00Z'),
+      added('2026-10-06T20:00:00Z'),
+    ]
     const [before] = groupActivity(older)
-    const [after] = groupActivity([added('2026-10-06T20:03:00Z'), ...older])
+    const [after] = groupActivity([
+      added('2026-10-06T20:03:00Z'),
+      ...older,
+    ])
 
     expect(before).toMatchObject({ kind: 'group' })
     expect(after).toMatchObject({ kind: 'group', key: (before as { key: string }).key })
@@ -114,9 +136,15 @@ describe('groupActivity', () => {
 
 describe('describeRun', () => {
   it('counts what is in the run by kind', () => {
-    const batch = event('item_added', '2026-10-06T20:00:00Z', { item: { kind: 'batch', item_id: 1, name: 'B' } })
+    const batch = event('item_added', '2026-10-06T20:00:00Z', {
+      item: { kind: 'batch', item_id: 1, name: 'B' },
+    })
 
-    expect(describeRun([added('2026-10-06T20:01:00Z'), added('2026-10-06T20:02:00Z'), batch])).toBe('2 experiments and 1 batch')
+    expect(describeRun([
+      added('2026-10-06T20:01:00Z'),
+      added('2026-10-06T20:02:00Z'),
+      batch,
+    ])).toBe('2 experiments and 1 batch')
     expect(describeRun([batch])).toBe('1 batch')
     expect(describeRun([])).toBe('')
   })

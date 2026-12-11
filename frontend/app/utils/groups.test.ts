@@ -114,7 +114,12 @@ describe('arrangeRows, flowing', () => {
 
   it('collapses a nested section on its own', () => {
     const { rows, trails } = arrangeRows(runs, spec, 'id', new Set(['batch:1/experiment:10/']))
-    expect(outline(rows, trails).slice(0, 4)).toEqual(['[Batch 1 (3)]', '  [10 (2)]', '  6', '8'])
+    expect(outline(rows, trails).slice(0, 4)).toEqual([
+      '[Batch 1 (3)]',
+      '  [10 (2)]',
+      '  6',
+      '8',
+    ])
   })
 
   it('gives each header the keys of every row below it, collapsed or not', () => {
@@ -129,14 +134,31 @@ describe('arrangeRows, flowing', () => {
   it('summarises what a section holds', () => {
     const withSummary: GroupSpec<Run> = {
       ...spec,
-      summary: items => [{ label: `${items.filter(run => run.status === 'failed').length || ''}` }],
+      summary: items => [
+        { label: `${items.filter(run => run.status === 'failed').length || ''}` },
+      ],
     }
-    const { rows } = arrangeRows([{ id: 1, batch: 1, experiment: 1, status: 'failed' }, { id: 2, batch: 1, experiment: 2 }], withSummary, 'id', new Set())
-    expect((rows[0] as any)[GROUP_ROW].summary).toEqual([{ label: '1' }])
+    const { rows } = arrangeRows([
+      {
+        id: 1,
+        batch: 1,
+        experiment: 1,
+        status: 'failed',
+      },
+      { id: 2, batch: 1, experiment: 2 },
+    ], withSummary, 'id', new Set())
+    expect((rows[0] as any)[GROUP_ROW].summary).toEqual([
+      { label: '1' },
+    ])
   })
 
   it('drops the empty parts of a summary', () => {
-    const withSummary: GroupSpec<Run> = { ...spec, summary: () => [{ label: '' }] }
+    const withSummary: GroupSpec<Run> = {
+      ...spec,
+      summary: () => [
+        { label: '' },
+      ],
+    }
     const { rows } = arrangeRows(runs, withSummary, 'id', new Set())
     expect((rows[0] as any)[GROUP_ROW].summary).toEqual([])
   })

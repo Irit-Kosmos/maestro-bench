@@ -54,7 +54,9 @@ function variedValues(exp: DashboardExperiment) {
     return segments
   return segments.map((segment) => {
     const colon = segment.indexOf(': ')
-    return colon > 0 ? segment.slice(colon + 2) : segment
+    return colon > 0
+      ? segment.slice(colon + 2)
+      : segment
   })
 }
 </script>

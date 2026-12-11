@@ -67,7 +67,10 @@ export function useStudies() {
   }
 
   async function addItems(id: number, items: ItemRef[]) {
-    const study = await $api<StudyDetail>(`/studies/${id}/items`, { method: 'POST', body: { items } })
+    const study = await $api<StudyDetail>(`/studies/${id}/items`, {
+      method: 'POST',
+      body: { items },
+    })
     await refresh()
     return study
   }
@@ -81,21 +84,42 @@ export function useStudies() {
   async function assignStudies(kind: StudyKind, itemIds: number[], change: { add?: number[], remove?: number[] }) {
     await $api('/studies/assign', {
       method: 'POST',
-      body: { kind, item_ids: itemIds, add: change.add ?? [], remove: change.remove ?? [] },
+      body: {
+        kind,
+        item_ids: itemIds,
+        add: change.add ?? [],
+        remove: change.remove ?? [],
+      },
     })
     await refresh()
   }
 
-  return { studies, pending, error, refreshStudies: refresh, createStudy, updateStudy, deleteStudy, addItems, removeItem, assignStudies }
+  return {
+    studies,
+    pending,
+    error,
+    refreshStudies: refresh,
+    createStudy,
+    updateStudy,
+    deleteStudy,
+    addItems,
+    removeItem,
+    assignStudies,
+  }
 }
 
 /** Which study each item of a kind is in; shared by everything that shows or picks studies for that kind. */
 export function useStudyMemberships(kind: MaybeRefOrGetter<StudyKind>) {
   const { data, refresh } = useMyLazyFetch<StudyMembership[]>('/studies/memberships', {
     key: () => `study-memberships-${toValue(kind)}`,
-    query: computed(() => ({ kind: toValue(kind) })),
+    query: computed(() => ({
+      kind: toValue(kind),
+    })),
     default: () => [],
   })
 
-  return { memberships: computed(() => data.value ?? []), refreshMemberships: refresh }
+  return {
+    memberships: computed(() => data.value ?? []),
+    refreshMemberships: refresh,
+  }
 }
