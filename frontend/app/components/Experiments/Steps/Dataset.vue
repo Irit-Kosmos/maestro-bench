@@ -38,11 +38,11 @@ interface Props {
 
 interface Emits {
   'update:selectedDataset': [value: number | undefined]
-  'update:sampling-type': [value: string]
-  'update:sampling-size': [value: number | undefined]
-  'update:sampling-start-row': [value: number | undefined]
-  'update:sampling-end-row': [value: number | undefined]
-  'update:sampling-seed': [value: number | undefined]
+  'update:samplingType': [value: string]
+  'update:samplingSize': [value: number | undefined]
+  'update:samplingStartRow': [value: number | undefined]
+  'update:samplingEndRow': [value: number | undefined]
+  'update:samplingSeed': [value: number | undefined]
 }
 
 const props = defineProps<Props>()
@@ -80,7 +80,9 @@ const selectedDataset = computed(() => props.selectedDataset)
 
 // Once one is chosen, only it is shown: the others come back with "Change"
 const choosing = ref(false)
-const chosen = computed(() => choosing.value ? undefined : datasets.value.find(d => d.id === selectedDataset.value))
+const chosen = computed(() => choosing.value
+  ? undefined
+  : datasets.value.find(d => d.id === selectedDataset.value))
 const listRef = ref<HTMLElement | null>(null)
 
 async function change() {
@@ -110,7 +112,9 @@ function selectDataset(datasetId: number) {
 }
 
 function togglePreview(datasetId: number) {
-  expandedDataset.value = expandedDataset.value === datasetId ? null : datasetId
+  expandedDataset.value = expandedDataset.value === datasetId
+    ? null
+    : datasetId
 }
 </script>
 
@@ -252,11 +256,11 @@ function togglePreview(datasetId: number) {
         :sampling-start-row="samplingConfig.sampling_start_row"
         :sampling-end-row="samplingConfig.sampling_end_row"
         :sampling-seed="samplingConfig.sampling_seed"
-        @update:sampling-type="(value: string) => emit('update:sampling-type', value)"
-        @update:sampling-size="(value: number | undefined) => emit('update:sampling-size', value)"
-        @update:sampling-start-row="(value: number | undefined) => emit('update:sampling-start-row', value)"
-        @update:sampling-end-row="(value: number | undefined) => emit('update:sampling-end-row', value)"
-        @update:sampling-seed="(value: number | undefined) => emit('update:sampling-seed', value)"
+        @update:sampling-type="(value: string) => emit('update:samplingType', value)"
+        @update:sampling-size="(value: number | undefined) => emit('update:samplingSize', value)"
+        @update:sampling-start-row="(value: number | undefined) => emit('update:samplingStartRow', value)"
+        @update:sampling-end-row="(value: number | undefined) => emit('update:samplingEndRow', value)"
+        @update:sampling-seed="(value: number | undefined) => emit('update:samplingSeed', value)"
       />
     </section>
   </div>
