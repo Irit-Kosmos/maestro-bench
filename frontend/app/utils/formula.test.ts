@@ -25,7 +25,13 @@ describe('formulaVariables', () => {
     expect(formulaVariables([
       { name: 'score', formula: 'w1 * langue + w2 * contenu + mean(langue)' },
       { name: 'admis', formula: 'score >= seuil' },
-    ])).toEqual(['w1', 'langue', 'w2', 'contenu', 'seuil'])
+    ])).toEqual([
+      'w1',
+      'langue',
+      'w2',
+      'contenu',
+      'seuil',
+    ])
   })
 
   it('skips functions, keywords, numbers and strings', () => {
@@ -35,7 +41,9 @@ describe('formulaVariables', () => {
   })
 
   it('treats a function name used without a call as a variable the backend will refuse', () => {
-    expect(formulaVariables([{ name: 'x', formula: 'unknown(a)' }])).toEqual(['a'])
+    expect(formulaVariables([
+      { name: 'x', formula: 'unknown(a)' },
+    ])).toEqual(['a'])
   })
 
   it('reads names defined later as variables', () => {
@@ -48,9 +56,15 @@ describe('formulaVariables', () => {
 
 describe('aggregatorIssues', () => {
   it('asks for formulas and mappings', () => {
-    expect(aggregatorIssues({ formulas: [{ name: 'score', formula: '' }] })).toEqual(['Write the formula of score'])
     expect(aggregatorIssues({
-      formulas: [{ name: 'score', formula: 'w * a' }],
+      formulas: [
+        { name: 'score', formula: '' },
+      ],
+    })).toEqual(['Write the formula of score'])
+    expect(aggregatorIssues({
+      formulas: [
+        { name: 'score', formula: 'w * a' },
+      ],
       input_mappings: [
         { variable: 'a', source: 'agent', sourceAgentId: 1 },
         { variable: 'w', source: 'static', staticValue: ' ' },
@@ -60,7 +74,9 @@ describe('aggregatorIssues', () => {
 
   it('is satisfied by a complete configuration', () => {
     expect(aggregatorIssues({
-      formulas: [{ name: 'score', formula: 'w * a' }],
+      formulas: [
+        { name: 'score', formula: 'w * a' },
+      ],
       input_mappings: [
         { variable: 'a', source: 'dataset', sourceColumn: 'gt' },
         { variable: 'w', source: 'static', staticValue: '0.5' },

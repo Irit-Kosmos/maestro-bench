@@ -78,7 +78,11 @@ const pinnedCount = computed(() => matches.value.filter(isPinned).length)
 // What the arrow keys walk through: the matches, then the offer to create what was typed
 const rows = computed<Row[]>(() => [
   ...ordered.value.map((tag): Row => ({ kind: 'tag', tag })),
-  ...(canCreate.value ? [{ kind: 'create' } as const] : []),
+  ...(canCreate.value
+    ? [
+        { kind: 'create' } as const,
+      ]
+    : []),
 ])
 
 // The line between the two groups, drawn before the first tag that isn't pinned

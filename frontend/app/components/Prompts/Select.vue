@@ -47,7 +47,9 @@ const { formatShortDate } = useUIHelpers()
 const model = defineModel<number | number[] | null | undefined>({ default: undefined })
 
 const selectedIds = computed(() => new Set(
-  (Array.isArray(model.value) ? model.value : [model.value]).filter((id): id is number => typeof id === 'number'),
+  (Array.isArray(model.value)
+    ? model.value
+    : [model.value]).filter((id): id is number => typeof id === 'number'),
 ))
 
 // Newest first: "1.10" comes after "1.9", which a plain string compare gets wrong
@@ -64,7 +66,9 @@ const items = computed<any[][]>(() => {
     byPrompt.set(v.prompt_id, group)
   }
 
-  return [...byPrompt.values()]
+  return [
+    ...byPrompt.values(),
+  ]
     .toSorted((a, b) => a.name.localeCompare(b.name))
     .map(group => [
       { type: 'label' as const, label: group.name },
@@ -87,7 +91,9 @@ const items = computed<any[][]>(() => {
 
 function onUpdate(value: unknown) {
   // Clearing a single select reports undefined; the callers' forms use null for "none"
-  model.value = (props.clearable && (value === undefined || value === null) && !props.multiple ? null : value) as typeof model.value
+  model.value = (props.clearable && (value === undefined || value === null) && !props.multiple
+    ? null
+    : value) as typeof model.value
 }
 </script>
 

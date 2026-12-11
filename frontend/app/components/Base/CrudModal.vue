@@ -57,15 +57,28 @@ const isOpen = computed({
 })
 
 // The modal's width: md is Nuxt UI's own; a form with rows of several fields takes lg
-const WIDTHS = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' } as const
+const WIDTHS = {
+  sm: 'max-w-md',
+  md: 'max-w-lg',
+  lg: 'max-w-2xl',
+  xl: 'max-w-4xl',
+} as const
 
 const modalTitle = computed(() => {
-  const prefix = props.mode === 'create' ? 'Create' : props.mode === 'edit' ? 'Edit' : 'View'
+  const prefix = props.mode === 'create'
+    ? 'Create'
+    : props.mode === 'edit'
+      ? 'Edit'
+      : 'View'
   return `${prefix} ${props.title.toLowerCase()}`
 })
 
 const submitLabel = computed(() => {
-  return props.mode === 'create' ? 'Create' : props.mode === 'edit' ? 'Save' : 'Close'
+  return props.mode === 'create'
+    ? 'Create'
+    : props.mode === 'edit'
+      ? 'Save'
+      : 'Close'
 })
 
 function handleSubmit() {

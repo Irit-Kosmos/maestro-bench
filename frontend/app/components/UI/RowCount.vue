@@ -35,7 +35,9 @@ const props = withDefaults(defineProps<{
 
 const small = computed(() => isSmallSample(props.rows))
 const tooltip = computed(() =>
-  props.rows == null ? '' : `Small sample: metrics from ${formatRows(props.rows)} aren’t reliable (under ${SMALL_SAMPLE_ROWS})`,
+  props.rows == null
+    ? ''
+    : `Small sample: metrics from ${formatRows(props.rows)} aren’t reliable (under ${SMALL_SAMPLE_ROWS})`,
 )
 </script>
 

@@ -26,8 +26,18 @@ const H = 140
 // A column of three nodes, a gap of 100 between rows
 const column: Record<string, GraphRect> = {
   a: { x: -W / 2, y: 0, width: W, height: H },
-  b: { x: -W / 2, y: 240, width: W, height: H },
-  c: { x: -W / 2, y: 480, width: W, height: H },
+  b: {
+    x: -W / 2,
+    y: 240,
+    width: W,
+    height: H,
+  },
+  c: {
+    x: -W / 2,
+    y: 480,
+    width: W,
+    height: H,
+  },
 }
 function run(links: { id: string, source: string, target: string }[], rects: Record<string, GraphRect> = column) {
   return routeEdges(links, id => rects[id], id => rects[id], Object.keys(rects))
@@ -35,7 +45,9 @@ function run(links: { id: string, source: string, target: string }[], rects: Rec
 
 describe('routeEdges', () => {
   it('draws a chain straight down', () => {
-    const routes = run([{ id: 'ab', source: 'a', target: 'b' }])
+    const routes = run([
+      { id: 'ab', source: 'a', target: 'b' },
+    ])
     const { points } = routes.get('ab')!
     expect(points).toHaveLength(2)
     expect(points[0]!.x).toBe(points[1]!.x)
@@ -45,7 +57,9 @@ describe('routeEdges', () => {
 
   it('goes around a node standing in the way, on the side nearest the ends', () => {
     // a feeds c, and b sits between them in the same column
-    const { points } = run([{ id: 'ac', source: 'a', target: 'c' }]).get('ac')!
+    const { points } = run([
+      { id: 'ac', source: 'a', target: 'c' },
+    ]).get('ac')!
     const lane = points.find((p, i) => i > 0 && p.x !== points[0]!.x)!.x
     expect(Math.abs(lane)).toBeGreaterThan(W / 2)
     // no run of the path goes through b
@@ -86,7 +100,9 @@ describe('routeEdges', () => {
   })
 
   it('puts the pill of a lane edge above its target, not under its source', () => {
-    const { label } = run([{ id: 'ac', source: 'a', target: 'c' }]).get('ac')!
+    const { label } = run([
+      { id: 'ac', source: 'a', target: 'c' },
+    ]).get('ac')!
     expect(label.y).toBeGreaterThan(column.b!.y + H)
   })
 
@@ -94,7 +110,12 @@ describe('routeEdges', () => {
     const rects: Record<string, GraphRect> = {
       l: { x: -400, y: 0, width: W, height: H },
       r: { x: 140, y: 0, width: W, height: H },
-      t: { x: -W / 2, y: 300, width: W, height: H },
+      t: {
+        x: -W / 2,
+        y: 300,
+        width: W,
+        height: H,
+      },
     }
     const routes = run([
       { id: 'rt', source: 'r', target: 't' },
@@ -105,28 +126,43 @@ describe('routeEdges', () => {
   })
 
   it('spreads many entries inside the width of the node', () => {
-    const rects: Record<string, GraphRect> = { t: { x: 0, y: 400, width: W, height: H } }
+    const rects: Record<string, GraphRect> = {
+      t: { x: 0, y: 400, width: W, height: H },
+    }
     const links = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => {
-      rects[id] = { x: i * 300, y: 0, width: W, height: H }
+      rects[id] = {
+        x: i * 300,
+        y: 0,
+        width: W,
+        height: H,
+      }
       return { id: `${id}t`, source: id, target: 't' }
     })
-    const xs = [...run(links, rects).values()].map(r => r.points.at(-1)!.x)
+    const xs = [
+      ...run(links, rects).values(),
+    ].map(r => r.points.at(-1)!.x)
     expect(Math.min(...xs)).toBeGreaterThan(0)
     expect(Math.max(...xs)).toBeLessThan(W)
   })
 
   it('leaves out an edge whose end is not on the graph', () => {
-    expect(run([{ id: 'ax', source: 'a', target: 'x' }]).size).toBe(0)
+    expect(run([
+      { id: 'ax', source: 'a', target: 'x' },
+    ]).size).toBe(0)
   })
 
   it('swings out and back when the target is above its source', () => {
-    const routes = run([{ id: 'ca', source: 'c', target: 'a' }])
+    const routes = run([
+      { id: 'ca', source: 'c', target: 'a' },
+    ])
     expect(routes.get('ca')!.points).toEqual([])
     expect(routes.get('ca')!.d).toContain('C')
   })
 
   it('rounds corners without leaving the lanes', () => {
-    const { d } = run([{ id: 'ac', source: 'a', target: 'c' }]).get('ac')!
+    const { d } = run([
+      { id: 'ac', source: 'a', target: 'c' },
+    ]).get('ac')!
     expect(d.startsWith('M')).toBe(true)
     expect(d).toContain('Q')
     expect(d.match(/-?\d+(\.\d+)?/g)!.every(n => Number.isFinite(Number(n)))).toBe(true)

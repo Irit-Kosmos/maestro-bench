@@ -60,7 +60,9 @@ const text = computed(() => props.message ?? props.description)
 const { can, workspace } = useCurrentWorkspace()
 const allowed = computed(() => !props.actionRequires || can(props.actionRequires))
 // What the missing button would have done is not for this person: say who can
-const denial = computed(() => props.actionLabel && !allowed.value ? denialReason(workspace.value, props.actionRequires!) : null)
+const denial = computed(() => props.actionLabel && !allowed.value
+  ? denialReason(workspace.value, props.actionRequires!)
+  : null)
 
 function onAction() {
   if (!props.actionTo)

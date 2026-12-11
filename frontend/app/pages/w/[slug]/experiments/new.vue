@@ -63,10 +63,14 @@ const studyIds = ref<number[]>([])
 
 const route = useRoute()
 const fromId = Number(route.query.from)
-const sourceId = Number.isFinite(fromId) && fromId > 0 ? fromId : null
+const sourceId = Number.isFinite(fromId) && fromId > 0
+  ? fromId
+  : null
 const { data: sourceExperiment } = sourceId
   ? await useMyLazyFetch<Experiment>(`/experiments/${sourceId}`)
-  : { data: ref<Experiment | null>(null) }
+  : {
+      data: ref<Experiment | null>(null),
+    }
 
 // Dataset headers from preview
 const datasetHeaders = computed(() => {
@@ -77,7 +81,9 @@ const datasetHeaders = computed(() => {
 // column names: a copy does too, as long as it keeps that dataset
 const copiedColumnMap = computed(() => {
   const source = sourceExperiment.value
-  return source?.column_map && selectedDataset.value === source.dataset_id ? source.column_map : null
+  return source?.column_map && selectedDataset.value === source.dataset_id
+    ? source.column_map
+    : null
 })
 
 // --- Variations: more than none makes it a batch ---
@@ -102,14 +108,18 @@ const tooShortDatasets = computed(() => {
   const start = samplingConfig.value.sampling_start_row
   if (!datasetAxis.value || samplingConfig.value.sampling_type !== 'range' || !start)
     return []
-  const rowsOf = (id: number) => id === selectedDataset.value ? datasetPreview.value?.total_rows : datasetShapes.shapeOf(id)?.total_rows
+  const rowsOf = (id: number) => id === selectedDataset.value
+    ? datasetPreview.value?.total_rows
+    : datasetShapes.shapeOf(id)?.total_rows
   return [selectedDataset.value, ...datasetExtras.value]
     .filter((id): id is number => typeof id === 'number' && (rowsOf(id) ?? Infinity) < start)
     .map(id => datasets.value?.find(d => d.id === id)?.name ?? `Dataset ${id}`)
 })
 const variations = computed(() => [
   ...(datasetAxis.value && selectedDataset.value && datasetExtras.value.length > 0
-    ? [datasetVariation(selectedDataset.value, datasetAxis.value, datasetHeaders.value, id => datasetShapes.shapeOf(id)?.headers)]
+    ? [
+        datasetVariation(selectedDataset.value, datasetAxis.value, datasetHeaders.value, id => datasetShapes.shapeOf(id)?.headers),
+      ]
     : []),
   ...resolveVariations(variationDrafts.value, agentConfigurations.value, models.value ?? []),
 ])
@@ -143,21 +153,28 @@ watch([sourceExperiment, agents], ([source, list]) => {
     sampling_start_row: source.sampling_start_row ?? undefined,
     sampling_end_row: source.sampling_end_row ?? undefined,
     // The same rows as the source, so that the runs can be compared row by row
-    sampling_seed: source.sampling_type === 'random' ? source.sampling_seed ?? undefined : undefined,
+    sampling_seed: source.sampling_type === 'random'
+      ? source.sampling_seed ?? undefined
+      : undefined,
   }
   agentConfigurations.value = Object.fromEntries((source.experiment_configs ?? [])
     .filter(config => config.is_active)
-    .map(config => [config.step_key, {
-      prompt_version_id: config.prompt_version_id ?? undefined,
-      model_id: config.model_id ?? undefined,
-      temperature: config.temperature ?? undefined,
-      max_tokens: config.max_tokens ?? undefined,
-      params: config.params ?? [],
-      is_active: true,
-      execution_order: config.execution_order,
-      input_mappings: config.input_mappings ?? [],
-      ...(config.formulas ? { formulas: config.formulas } : {}),
-    }]))
+    .map(config => [
+      config.step_key,
+      {
+        prompt_version_id: config.prompt_version_id ?? undefined,
+        model_id: config.model_id ?? undefined,
+        temperature: config.temperature ?? undefined,
+        max_tokens: config.max_tokens ?? undefined,
+        params: config.params ?? [],
+        is_active: true,
+        execution_order: config.execution_order,
+        input_mappings: config.input_mappings ?? [],
+        ...(config.formulas
+          ? { formulas: config.formulas }
+          : {}),
+      },
+    ]))
 }, { immediate: true })
 
 // Ref for the agent configuration section (to read the run order)
@@ -215,16 +232,22 @@ const summaryRows = computed(() => {
       label: 'Dataset',
       value: !dataset
         ? 'Choose a dataset'
-        : datasetValid.value ? `${dataset.name} · ${samplingLabel.value}` : `${dataset.name} · complete the sampling`,
+        : datasetValid.value
+          ? `${dataset.name} · ${samplingLabel.value}`
+          : `${dataset.name} · complete the sampling`,
       done: datasetValid.value,
       attention: !!dataset && !datasetValid.value,
     },
     {
       id: 'agents' as const,
-      label: agents.length > 1 ? `Agents · ${agents.length}` : 'Agent',
+      label: agents.length > 1
+        ? `Agents · ${agents.length}`
+        : 'Agent',
       value: agents.length === 0
         ? 'Choose an agent'
-        : `${agents.map(item => item.label).join(' → ')}${toFix > 0 ? ` · ${toFix} to fix` : ''}`,
+        : `${agents.map(item => item.label).join(' → ')}${toFix > 0
+          ? ` · ${toFix} to fix`
+          : ''}`,
       done: agentsValid.value,
       attention: agents.length > 0 && !agentsValid.value,
     },
@@ -234,11 +257,17 @@ const summaryRows = computed(() => {
       value: !batchMode.value
         ? 'None, runs a single experiment'
         : unmatchedDatasets.value > 0
-          ? `Match the columns of ${unmatchedDatasets.value === 1 ? 'a dataset' : `${unmatchedDatasets.value} datasets`}`
+          ? `Match the columns of ${unmatchedDatasets.value === 1
+            ? 'a dataset'
+            : `${unmatchedDatasets.value} datasets`}`
           : unmappedAdded.value > 0
-            ? `Map ${unmappedAdded.value === 1 ? 'a variable' : `${unmappedAdded.value} variables`} of the prompts`
+            ? `Map ${unmappedAdded.value === 1
+              ? 'a variable'
+              : `${unmappedAdded.value} variables`} of the prompts`
             : experimentCount.value > 0
-              ? `${experimentCount.value} ${experimentCount.value === 1 ? 'experiment' : 'experiments'}`
+              ? `${experimentCount.value} ${experimentCount.value === 1
+                ? 'experiment'
+                : 'experiments'}`
               : 'Add a value to each variation',
       done: variationsValid.value,
       attention: batchMode.value && !variationsValid.value,
@@ -277,7 +306,10 @@ function jumpTo(id: 'details' | 'dataset' | 'agents' | 'variations') {
   if (section && scroller) {
     const top = section.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    scroller.scrollTo({ top: Math.max(top - 24, 0), behavior: reduceMotion ? 'auto' : 'smooth' })
+    scroller.scrollTo({
+      top: Math.max(top - 24, 0),
+      behavior: reduceMotion ? 'auto' : 'smooth',
+    })
   }
   if (id === 'details')
     document.getElementById('experiment-name')?.focus({ preventScroll: true })
@@ -307,7 +339,10 @@ async function submit() {
     // Run order, as shown in the list or wired in the graph
     const executionOrder = agentConfigRef.value?.getExecutionOrder() ?? new Map<string, number>()
 
-    const experimentData = { ...prepareExperimentData({ executionOrder }), column_map: copiedColumnMap.value ?? undefined }
+    const experimentData = {
+      ...prepareExperimentData({ executionOrder }),
+      column_map: copiedColumnMap.value ?? undefined,
+    }
 
     if (batchMode.value) {
       const { name, description, ...config } = experimentData

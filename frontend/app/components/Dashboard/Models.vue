@@ -38,7 +38,9 @@ const shown = useFittingRows(box, 28, 5, -3)
 const measure = computed<'spend' | 'tokens' | 'runs'>(() => {
   if (props.models.some(m => m.total_cost_usd > 0))
     return 'spend'
-  return props.models.some(m => m.total_tokens > 0) ? 'tokens' : 'runs'
+  return props.models.some(m => m.total_tokens > 0)
+    ? 'tokens'
+    : 'runs'
 })
 
 function amount(model: DashboardModelUsage) {
@@ -46,7 +48,11 @@ function amount(model: DashboardModelUsage) {
 }
 
 function figure(model: DashboardModelUsage) {
-  return { spend: formatCost(model.total_cost_usd), tokens: formatTokens(model.total_tokens), runs: `${model.executions} runs` }[measure.value]
+  return {
+    spend: formatCost(model.total_cost_usd),
+    tokens: formatTokens(model.total_tokens),
+    runs: `${model.executions} runs`,
+  }[measure.value]
 }
 
 const sorted = computed(() => [...props.models].sort((a, b) => amount(b) - amount(a)))
@@ -57,7 +63,9 @@ const rows = computed(() => sorted.value.slice(0, shown.value).map(model => ({
   model,
   share: amount(model) / total.value,
   figure: figure(model),
-  details: `${model.executions} ${model.executions === 1 ? 'execution' : 'executions'} · ${formatTokens(model.total_tokens)} tokens · ${formatCost(model.total_cost_usd)}`,
+  details: `${model.executions} ${model.executions === 1
+    ? 'execution'
+    : 'executions'} · ${formatTokens(model.total_tokens)} tokens · ${formatCost(model.total_cost_usd)}`,
 })))
 
 const rest = computed(() => sorted.value.slice(shown.value))

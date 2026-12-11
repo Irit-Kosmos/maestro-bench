@@ -41,7 +41,9 @@ async function submit() {
     return
   isCreating.value = true
   try {
-    const study = await createStudy({ name: name.value.trim() })
+    const study = await createStudy({
+      name: name.value.trim(),
+    })
     showCreateSuccess('Study')
     open.value = false
     emit('created', study)

@@ -75,5 +75,14 @@ export function useAuth() {
     }
   }
 
-  return { user, csrfToken, canCreateWorkspace, publicSharing, fetchMe, forget, loginUrl, logout }
+  return {
+    user,
+    csrfToken,
+    canCreateWorkspace,
+    publicSharing,
+    fetchMe,
+    forget,
+    loginUrl,
+    logout,
+  }
 }

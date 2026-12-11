@@ -36,7 +36,11 @@ describe('hasFailures', () => {
 
 describe('runsSummary', () => {
   it('says nothing when all is well', () => {
-    expect(runsSummary([{ status: 'completed', rows_failed: 0 }, { status: 'pending' }, { status: 'cancelled', rows_failed: 3 }])).toEqual([])
+    expect(runsSummary([
+      { status: 'completed', rows_failed: 0 },
+      { status: 'pending' },
+      { status: 'cancelled', rows_failed: 3 },
+    ])).toEqual([])
   })
 
   it('counts the runs going and the ones that went wrong, failed rows included', () => {

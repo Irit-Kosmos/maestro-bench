@@ -41,16 +41,34 @@ export function useSetupProgress() {
   const { data, refresh } = useMyLazyFetch<SetupProgress>('/setup', { key: 'setup-progress' })
 
   // `?new=1` opens the creation dialog of the page, for those who may create
-  const create = (path: string) => canEdit.value ? `${path}?new=1` : path
+  const create = (path: string) => canEdit.value
+    ? `${path}?new=1`
+    : path
 
   const steps = computed<SetupStep[]>(() => {
     const progress = data.value
     const all: Omit<SetupStep, 'done'>[] = [
       { id: 'provider', label: 'Connect a provider', to: '/settings' },
-      { id: 'dataset', label: 'Add a dataset', to: create('/datasets') },
-      { id: 'prompt', label: 'Write a prompt', to: create('/prompts') },
-      { id: 'model', label: 'Register a model', to: create('/models') },
-      { id: 'agent', label: 'Create an agent', to: create('/agents') },
+      {
+        id: 'dataset',
+        label: 'Add a dataset',
+        to: create('/datasets'),
+      },
+      {
+        id: 'prompt',
+        label: 'Write a prompt',
+        to: create('/prompts'),
+      },
+      {
+        id: 'model',
+        label: 'Register a model',
+        to: create('/models'),
+      },
+      {
+        id: 'agent',
+        label: 'Create an agent',
+        to: create('/agents'),
+      },
       { id: 'experiment', label: 'Run an experiment', to: '/experiments/new' },
     ]
     return all.map(step => ({ ...step, done: !!progress?.[step.id] }))
@@ -66,5 +84,13 @@ export function useSetupProgress() {
       refresh()
   })
 
-  return { steps, doneCount, current, visible, open, dismissed, refresh }
+  return {
+    steps,
+    doneCount,
+    current,
+    visible,
+    open,
+    dismissed,
+    refresh,
+  }
 }

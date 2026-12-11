@@ -65,10 +65,28 @@ const maxCount = computed(() => Math.max(1, ...cells.value.map(c => c.count)))
 // counts visible next to a dominant diagonal cell. "More" has to stand out from
 // the surface: darker on a light page, lighter on a dark one. Even the first step
 // keeps 3:1 against the surface, so a cell with a few rows is not mistaken for an empty one.
-const light = ['#4e94e8', '#3a7fd6', '#2a6bc0', '#1f5aa6', '#184f95', '#11417c', '#0d366b']
-const dark = ['#2463b3', '#2f78d0', '#5496e6', '#82b3f0', '#a7c8f5', '#c7dcf9', '#dbe9fc']
+const light = [
+  '#4e94e8',
+  '#3a7fd6',
+  '#2a6bc0',
+  '#1f5aa6',
+  '#184f95',
+  '#11417c',
+  '#0d366b',
+]
+const dark = [
+  '#2463b3',
+  '#2f78d0',
+  '#5496e6',
+  '#82b3f0',
+  '#a7c8f5',
+  '#c7dcf9',
+  '#dbe9fc',
+]
 const colorMode = useColorMode()
-const ramp = computed(() => colorMode.value === 'dark' ? dark : light)
+const ramp = computed(() => colorMode.value === 'dark'
+  ? dark
+  : light)
 
 // A fresh function whenever the theme or the data changes, so Unovis repaints the cells
 const cellColor = computed(() => {
@@ -102,11 +120,17 @@ const MAX_LISTED_ROWS = 8
 
 function rowsList(rows: number[]) {
   const shown = rows.slice(0, MAX_LISTED_ROWS).join(', ')
-  return rows.length > MAX_LISTED_ROWS ? `Rows ${shown} and ${rows.length - MAX_LISTED_ROWS} more` : `Rows ${shown}`
+  return rows.length > MAX_LISTED_ROWS
+    ? `Rows ${shown} and ${rows.length - MAX_LISTED_ROWS} more`
+    : `Rows ${shown}`
 }
 
 // Unovis hands the datum bare or wrapped depending on the version
-const datumOf = (d: Cell | { datum: Cell }) => 'datum' in d ? d.datum : d
+function datumOf(d: Cell | { datum: Cell }) {
+  return 'datum' in d
+    ? d.datum
+    : d
+}
 
 function cellTooltip(d: Cell | { datum: Cell }) {
   const cell = datumOf(d)
@@ -115,8 +139,12 @@ function cellTooltip(d: Cell | { datum: Cell }) {
   const verdict = cell.truth === cell.pred
     ? `<span class="inline-flex items-center gap-1 text-success">${ICONS.correct}Correct</span>`
     : `<span class="inline-flex items-center gap-1 text-muted">${ICONS.wrong}Misclassified</span>`
-  const share = cell.truthTotal ? `${Math.round(cell.count / cell.truthTotal * 100)}%` : '–'
-  const title = `${cell.count} ${cell.count === 1 ? 'row' : 'rows'}`
+  const share = cell.truthTotal
+    ? `${Math.round(cell.count / cell.truthTotal * 100)}%`
+    : '–'
+  const title = `${cell.count} ${cell.count === 1
+    ? 'row'
+    : 'rows'}`
 
   return `<div class="min-w-44 text-xs">
     <div class="flex items-center justify-between gap-6 pb-2 mb-2 border-b border-default">
@@ -126,20 +154,30 @@ function cellTooltip(d: Cell | { datum: Cell }) {
     <div class="flex flex-col gap-1.5">
       ${line(ICONS.truth, 'Ground truth', escapeHtml(cell.truth))}
       ${line(ICONS.predicted, 'Predicted', escapeHtml(cell.pred))}
-      ${cell.count ? line(ICONS.share, `Of ${escapeHtml(cell.truth)}`, share) : ''}
+      ${cell.count
+        ? line(ICONS.share, `Of ${escapeHtml(cell.truth)}`, share)
+        : ''}
     </div>
-    ${cell.rows.length > 1 ? `<div class="mt-2 pt-2 border-t border-default text-muted tabular-nums">${rowsList(cell.rows)}</div>` : ''}
+    ${cell.rows.length > 1
+      ? `<div class="mt-2 pt-2 border-t border-default text-muted tabular-nums">${rowsList(cell.rows)}</div>`
+      : ''}
     ${cell.rows.length === 0
       ? ''
-      : `<div class="inline-flex items-center gap-1.5 mt-2 pt-2 w-full border-t border-default text-muted">${ICONS.click}${cell.rows.length > 1 ? 'Click to browse the rows' : 'Click to open the row'}</div>`}
+      : `<div class="inline-flex items-center gap-1.5 mt-2 pt-2 w-full border-t border-default text-muted">${ICONS.click}${cell.rows.length > 1
+        ? 'Click to browse the rows'
+        : 'Click to open the row'}</div>`}
   </div>`
 }
 
 // The matrix as text: what screen readers and the sheet get, since the cell counts live in the tooltip
 const summary = computed(() => {
   const total = cells.value.reduce((sum, c) => sum + c.count, 0)
-  const correct = cells.value.reduce((sum, c) => c.truth === c.pred ? sum + c.count : sum, 0)
-  return `Confusion matrix of ${size.value} labels, ground truth by prediction: ${correct} of ${total} ${total === 1 ? 'row' : 'rows'} on the diagonal`
+  const correct = cells.value.reduce((sum, c) => c.truth === c.pred
+    ? sum + c.count
+    : sum, 0)
+  return `Confusion matrix of ${size.value} labels, ground truth by prediction: ${correct} of ${total} ${total === 1
+    ? 'row'
+    : 'rows'} on the diagonal`
 })
 
 const filledCells = computed(() => cells.value.filter(c => c.count > 0))

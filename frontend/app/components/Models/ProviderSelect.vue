@@ -27,7 +27,14 @@ const items = computed(() => {
   const current = model.value
   const known = PROVIDER_OPTIONS.some(option => option.value === current)
   return current && !known
-    ? [...PROVIDER_OPTIONS, { value: current, label: providerLabel(current), icon: providerMeta(current).icon }]
+    ? [
+        ...PROVIDER_OPTIONS,
+        {
+          value: current,
+          label: providerLabel(current),
+          icon: providerMeta(current).icon,
+        },
+      ]
     : PROVIDER_OPTIONS
 })
 </script>

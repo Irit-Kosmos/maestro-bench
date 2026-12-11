@@ -99,7 +99,10 @@ function showView(next: 'list' | 'graph') {
     const hasTies = new Set(order.values()).size < order.size
     const links = flowViewRef.value.savedLinks()
     pipeline.applyOrder(order)
-    savedLayout.value = { keys: items.value.map(item => item.key), links }
+    savedLayout.value = {
+      keys: items.value.map(item => item.key),
+      links,
+    }
     if (hasTies) {
       info('Agents now run in list order', 'Agents that were not connected to each other run one after another.')
     }
@@ -161,7 +164,9 @@ useSortableList(sortableRef, {
 
 function announce(key: string) {
   const item = items.value.find(i => i.key === key)
-  announcement.value = item ? `${item.label} is now step ${item.position} of ${items.value.length}` : ''
+  announcement.value = item
+    ? `${item.label} is now step ${item.position} of ${items.value.length}`
+    : ''
 }
 
 async function move(key: string, delta: -1 | 1) {
@@ -226,7 +231,10 @@ const emptyText = computed(() => {
 })
 
 const problems = computed(() => items.value
-  .map(item => ({ item, issues: pipeline.issuesOf(item.key) }))
+  .map(item => ({
+    item,
+    issues: pipeline.issuesOf(item.key),
+  }))
   .filter(entry => entry.issues.length > 0))
 const problemCount = computed(() => problems.value.reduce((total, entry) => total + entry.issues.length, 0))
 </script>

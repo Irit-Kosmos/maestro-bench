@@ -43,14 +43,29 @@ describe('boundsOf', () => {
 
   it('wraps every rect', () => {
     expect(boundsOf([
-      { x: -100, y: 0, width: 200, height: 50 },
+      {
+        x: -100,
+        y: 0,
+        width: 200,
+        height: 50,
+      },
       { x: 20, y: 120, width: 80, height: 40 },
-    ])).toEqual({ x: -100, y: 0, width: 200, height: 160 })
+    ])).toEqual({
+      x: -100,
+      y: 0,
+      width: 200,
+      height: 160,
+    })
   })
 })
 
 describe('fitViewport', () => {
-  const bounds = { x: -150, y: 0, width: 300, height: 200 }
+  const bounds = {
+    x: -150,
+    y: 0,
+    width: 300,
+    height: 200,
+  }
 
   it('centres a small graph without zooming in on it', () => {
     const view = fitViewport(bounds, { width: 1000, height: 600 })
@@ -67,7 +82,11 @@ describe('fitViewport', () => {
   })
 
   it('centres in what an overlay leaves visible', () => {
-    const view = fitViewport(bounds, { width: 1000, height: 600, insets: { right: 400 } })
+    const view = fitViewport(bounds, {
+      width: 1000,
+      height: 600,
+      insets: { right: 400 },
+    })
     expect(view.x).toBeCloseTo(300)
   })
 })
@@ -77,19 +96,37 @@ describe('revealViewport', () => {
 
   it('leaves the viewport alone when the rect is visible', () => {
     const view = { x: 0, y: 0, k: 1 }
-    expect(revealViewport(view, { x: 100, y: 100, width: 200, height: 100 }, area)).toBe(view)
+    expect(revealViewport(view, {
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+    }, area)).toBe(view)
   })
 
   it('pans the least that brings the rect in', () => {
     const view = { x: 0, y: 0, k: 1 }
-    const next = revealViewport(view, { x: 900, y: 100, width: 200, height: 100 }, area, 20)
+    const next = revealViewport(view, {
+      x: 900,
+      y: 100,
+      width: 200,
+      height: 100,
+    }, area, 20)
     expect(next.x).toBe(-120)
     expect(next.y).toBe(0)
     expect(next.k).toBe(1)
   })
 
   it('does not hide the rect behind an overlay', () => {
-    const next = revealViewport({ x: 0, y: 0, k: 1 }, { x: 500, y: 100, width: 200, height: 100 }, { ...area, insets: { right: 400 } }, 20)
+    const next = revealViewport({ x: 0, y: 0, k: 1 }, {
+      x: 500,
+      y: 100,
+      width: 200,
+      height: 100,
+    }, {
+      ...area,
+      insets: { right: 400 },
+    }, 20)
     expect(500 + next.x + 200).toBeLessThanOrEqual(600 - 20)
   })
 })

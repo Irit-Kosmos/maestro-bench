@@ -36,7 +36,9 @@ export const VARIATION_FIELDS: { value: VariationField, label: string, icon: str
 export function baseValue(config: AgentConfiguration | undefined, field: FieldVariationDraft['field']): number | null {
   if (field === 'temperature')
     return config?.temperature ?? null
-  return (field === 'model_id' ? config?.model_id : config?.prompt_version_id) ?? null
+  return (field === 'model_id'
+    ? config?.model_id
+    : config?.prompt_version_id) ?? null
 }
 
 /** What the base configuration sends for a parameter: the step's value, else its model's; undefined when it sends none */
@@ -60,19 +62,37 @@ export function resolveVariations(
       const base = baseParamValue(configs[draft.step_key], models, draft.param)
       const added = draft.extras.filter(value => base === undefined || !sameParamValue(value, base))
       // A parameter the setup does not send has no base value to run
-      return { step_key: draft.step_key, field: 'param', param: draft.param, values: base === undefined ? added : [base, ...added] }
+      return {
+        step_key: draft.step_key,
+        field: 'param',
+        param: draft.param,
+        values: base === undefined
+          ? added
+          : [base, ...added],
+      }
     }
     const base = baseValue(configs[draft.step_key], draft.field)
     const added = draft.extras.filter(value => value !== base)
     // A model or prompt not chosen yet has no base value to run
-    return { step_key: draft.step_key, field: draft.field, values: base === null && draft.field !== 'temperature' ? added : [base, ...added] }
+    return {
+      step_key: draft.step_key,
+      field: draft.field,
+      values: base === null && draft.field !== 'temperature'
+        ? added
+        : [base, ...added],
+    }
   })
 }
 
 /** An empty axis on a field of a step */
 export function newVariationDraft(stepKey: string, field: VariationField): VariationDraft {
   return field === 'param'
-    ? { step_key: stepKey, field, param: '', extras: [] }
+    ? {
+        step_key: stepKey,
+        field,
+        param: '',
+        extras: [],
+      }
     : { step_key: stepKey, field, extras: [] }
 }
 
@@ -97,7 +117,9 @@ export function addedVariables(
     return []
   const variablesOf = (id: number | undefined) => parsePromptVariables(promptVersions.find(v => v.id === id)?.variables)
   const own = new Set(variablesOf(config?.prompt_version_id))
-  return [...new Set(draft.extras.flatMap(variablesOf).filter(variable => !own.has(variable)))]
+  return [
+    ...new Set(draft.extras.flatMap(variablesOf).filter(variable => !own.has(variable))),
+  ]
 }
 
 /** The same, per step (by step key) */
@@ -109,8 +131,14 @@ export function addedVariablesByStep(
   const byStep: Record<string, string[]> = {}
   for (const draft of drafts) {
     const added = addedVariables(draft, configs[draft.step_key], promptVersions)
-    if (added.length > 0)
-      byStep[draft.step_key] = [...new Set([...(byStep[draft.step_key] ?? []), ...added])]
+    if (added.length > 0) {
+      byStep[draft.step_key] = [
+        ...new Set([
+          ...(byStep[draft.step_key] ?? []),
+          ...added,
+        ]),
+      ]
+    }
   }
   return byStep
 }
@@ -130,7 +158,9 @@ export function variationIssues(drafts: readonly VariationDraft[]): string[] {
   for (const draft of drafts) {
     if (draft.field === 'param' && draft.param.trim() === '')
       issues.add('Choose the parameter each parameter variation changes')
-    const key = draft.field === 'param' ? `${draft.step_key}:param:${draft.param}` : `${draft.step_key}:${draft.field}`
+    const key = draft.field === 'param'
+      ? `${draft.step_key}:param:${draft.param}`
+      : `${draft.step_key}:${draft.field}`
     if (seen.has(key))
       issues.add('Two variations change the same field of the same step')
     seen.add(key)
@@ -162,7 +192,12 @@ export function usedColumns(
     }
     if (mappings.length > 0)
       continue
-    const versionIds = [config.prompt_version_id, ...drafts.flatMap(d => d.step_key === stepKey && d.field === 'prompt_version_id' ? d.extras : [])]
+    const versionIds = [
+      config.prompt_version_id,
+      ...drafts.flatMap(d => d.step_key === stepKey && d.field === 'prompt_version_id'
+        ? d.extras
+        : []),
+    ]
     for (const id of versionIds) {
       for (const variable of parsePromptVariables(promptVersions.find(v => v.id === id)?.variables)) {
         if (headers.has(variable))
@@ -218,7 +253,10 @@ export function datasetVariation(
     step_key: 'dataset',
     field: 'dataset_id',
     values: [baseId, ...extras],
-    column_maps: Object.fromEntries(extras.map(id => [id, columnMap(baseHeaders, headersOf(id) ?? [], draft.picks[id])])),
+    column_maps: Object.fromEntries(extras.map(id => [
+      id,
+      columnMap(baseHeaders, headersOf(id) ?? [], draft.picks[id]),
+    ])),
   }
 }
 
@@ -232,9 +270,19 @@ interface Signature {
 }
 
 function mappingSignature(mappings: readonly { variable: string, source: string, sourceColumn?: string, sourceStep?: string, sourceAgentId?: number, sourceOutput?: string, sourcePath?: string, staticValue?: string }[] | null | undefined) {
-  return [...(mappings ?? [])]
+  return [
+    ...(mappings ?? []),
+  ]
     .sort((a, b) => a.variable.localeCompare(b.variable))
-    .map(m => [m.variable, m.source, m.sourceColumn ?? '', mappingSource(m as AgentInputMapping) ?? null, m.sourceOutput ?? '', m.sourcePath ?? '', m.staticValue ?? ''])
+    .map(m => [
+      m.variable,
+      m.source,
+      m.sourceColumn ?? '',
+      mappingSource(m as AgentInputMapping) ?? null,
+      m.sourceOutput ?? '',
+      m.sourcePath ?? '',
+      m.staticValue ?? '',
+    ])
 }
 
 function agentsSignature(steps: { step_key: string, config: AgentConfiguration }[]) {
@@ -247,9 +295,13 @@ function agentsSignature(steps: { step_key: string, config: AgentConfiguration }
       config.temperature ?? null,
       config.max_tokens ?? null,
       // The order the parameters were set in says nothing
-      [...(config.params ?? [])]
+      [
+        ...(config.params ?? []),
+      ]
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map(p => p.sent === false ? [p.name, false] : [p.name, true, p.value]),
+        .map(p => p.sent === false
+          ? [p.name, false]
+          : [p.name, true, p.value]),
       mappingSignature(config.input_mappings),
       (config.formulas ?? []).map(f => [f.name, f.formula]),
     ])
@@ -265,7 +317,15 @@ export function formSignature(
   const signature: Signature = {
     dataset_id: datasetId,
     // A random sample is the same rows only with the same seed
-    sampling: [sampling.sampling_type ?? 'all', sampling.sampling_size ?? null, sampling.sampling_start_row ?? null, sampling.sampling_end_row ?? null, sampling.sampling_type === 'random' ? sampling.sampling_seed ?? null : null],
+    sampling: [
+      sampling.sampling_type ?? 'all',
+      sampling.sampling_size ?? null,
+      sampling.sampling_start_row ?? null,
+      sampling.sampling_end_row ?? null,
+      sampling.sampling_type === 'random'
+        ? sampling.sampling_seed ?? null
+        : null,
+    ],
     agents: agentsSignature(Object.entries(configurations)
       .filter(([, config]) => config?.is_active !== false)
       .map(([key, config]) => ({ step_key: key, config }))),
@@ -287,16 +347,19 @@ export function experimentSignature(experiment: Experiment): string {
     },
     Object.fromEntries((experiment.experiment_configs ?? [])
       .filter(config => config.is_active)
-      .map(config => [config.step_key, {
-        prompt_version_id: config.prompt_version_id ?? undefined,
-        model_id: config.model_id ?? undefined,
-        temperature: config.temperature ?? undefined,
-        max_tokens: config.max_tokens ?? undefined,
-        params: config.params ?? [],
-        execution_order: config.execution_order,
-        input_mappings: config.input_mappings ?? [],
-        formulas: config.formulas ?? undefined,
-      }])),
+      .map(config => [
+        config.step_key,
+        {
+          prompt_version_id: config.prompt_version_id ?? undefined,
+          model_id: config.model_id ?? undefined,
+          temperature: config.temperature ?? undefined,
+          max_tokens: config.max_tokens ?? undefined,
+          params: config.params ?? [],
+          execution_order: config.execution_order,
+          input_mappings: config.input_mappings ?? [],
+          formulas: config.formulas ?? undefined,
+        },
+      ])),
     experiment.column_map,
   )
 }

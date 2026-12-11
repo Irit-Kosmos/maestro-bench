@@ -89,17 +89,24 @@ onMounted(async () => {
 })
 
 // Runs once the columns are known, then on each change of the selection
-watch([headers, () => selected.value.join('\u0000')], load)
+watch([
+  headers,
+  () => selected.value.join('\u0000'),
+], load)
 
 const isNumeric = computed(() => result.value?.value_type === 'numeric')
 
 function formatPercent(value: number | null | undefined) {
-  return value === null || value === undefined ? '—' : `${Math.round(value * 100)}%`
+  return value === null || value === undefined
+    ? '—'
+    : `${Math.round(value * 100)}%`
 }
 
 // Exact agreement reads as a share; the other metrics are coefficients
 function formatPairMetric(key: string, value: number | null) {
-  return key === 'accuracy' ? formatPercent(value) : formatMetric(value)
+  return key === 'accuracy'
+    ? formatPercent(value)
+    : formatMetric(value)
 }
 
 // Krippendorff's thresholds: below 0.667 the ratings are too inconsistent to build on
@@ -111,7 +118,9 @@ const alphaVerdict = computed(() => {
     return null
   if (alpha >= 0.8)
     return 'Reliable'
-  return alpha >= 0.667 ? 'Tentative' : 'Unreliable'
+  return alpha >= 0.667
+    ? 'Tentative'
+    : 'Unreliable'
 })
 
 const hasMissing = computed(() => result.value?.columns.some(c => c.n_missing > 0) ?? false)

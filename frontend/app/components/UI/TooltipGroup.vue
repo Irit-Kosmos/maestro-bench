@@ -53,7 +53,9 @@ let warmUntil = 0
 
 function triggerOf(target: EventTarget | null) {
   const el = (target as Element | null)?.closest?.<HTMLElement>('[data-tooltip]')
-  return el && root.value?.contains(el) ? el : null
+  return el && root.value?.contains(el)
+    ? el
+    : null
 }
 
 async function place(el: HTMLElement) {
@@ -71,7 +73,9 @@ async function place(el: HTMLElement) {
   const { width, height } = tooltip.value.getBoundingClientRect()
   const x = Math.min(Math.max(rect.left + rect.width / 2 - width / 2, MARGIN), window.innerWidth - width - MARGIN)
   const below = rect.bottom + OFFSET
-  const y = below + height > window.innerHeight - MARGIN ? rect.top - OFFSET - height : below
+  const y = below + height > window.innerHeight - MARGIN
+    ? rect.top - OFFSET - height
+    : below
   position.value = { x, y }
   if (!sliding.value)
     requestAnimationFrame(() => { sliding.value = open.value })

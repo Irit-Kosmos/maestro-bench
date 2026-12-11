@@ -56,7 +56,9 @@ const takesNoTemperature = computed(() => selectedModel.value?.supports_temperat
 const maxTokensPlaceholder = computed(() => {
   const value = resolveParams(selectedModel.value?.params ?? [], props.config?.params)
     .max_tokens
-  return typeof value === 'number' ? String(value) : 'Model default'
+  return typeof value === 'number'
+    ? String(value)
+    : 'Model default'
 })
 
 // On another model, the step keeps its values; not sending a parameter the new model has not means nothing
@@ -71,7 +73,9 @@ function toNumber(value: string | number | undefined, parse: (s: string) => numb
   if (value === '' || value === undefined)
     return undefined
   const parsed = parse(String(value))
-  return Number.isNaN(parsed) ? undefined : parsed
+  return Number.isNaN(parsed)
+    ? undefined
+    : parsed
 }
 
 // --- Variables ---

@@ -57,12 +57,22 @@ export function boundsOf(rects: readonly GraphRect[]): GraphRect | null {
   const top = Math.min(...rects.map(r => r.y))
   const right = Math.max(...rects.map(r => r.x + r.width))
   const bottom = Math.max(...rects.map(r => r.y + r.height))
-  return { x: left, y: top, width: right - left, height: bottom - top }
+  return {
+    x: left,
+    y: top,
+    width: right - left,
+    height: bottom - top,
+  }
 }
 
 function visibleArea(area: GraphArea) {
   const { top = 0, right = 0, bottom = 0, left = 0 } = area.insets ?? {}
-  return { top, left, width: Math.max(1, area.width - left - right), height: Math.max(1, area.height - top - bottom) }
+  return {
+    top,
+    left,
+    width: Math.max(1, area.width - left - right),
+    height: Math.max(1, area.height - top - bottom),
+  }
 }
 
 /** The viewport that shows `bounds` whole and centred in the visible area, never zoomed in past `maxZoom` */
@@ -87,11 +97,15 @@ export function revealViewport(view: GraphViewport, rect: GraphRect, area: Graph
     const hi = from + length - padding
     if (size > hi - lo || start < lo)
       return lo - start
-    return start + size > hi ? hi - (start + size) : 0
+    return start + size > hi
+      ? hi - (start + size)
+      : 0
   }
   const dx = shift(rect.x * view.k + view.x, rect.width * view.k, visible.left, visible.width)
   const dy = shift(rect.y * view.k + view.y, rect.height * view.k, visible.top, visible.height)
-  return dx === 0 && dy === 0 ? view : { ...view, x: view.x + dx, y: view.y + dy }
+  return dx === 0 && dy === 0
+    ? view
+    : { ...view, x: view.x + dx, y: view.y + dy }
 }
 
 /**
@@ -104,15 +118,21 @@ export function edgePath(from: GraphPoint, to: GraphPoint, radius = 14): { d: st
   const dx = to.x - from.x
   const dy = to.y - from.y
 
-  if (Math.abs(dx) < 0.5 && dy >= 0)
-    return { d: `M${from.x} ${from.y}V${to.y}`, label: { x: from.x, y: from.y + dy / 2 } }
+  if (Math.abs(dx) < 0.5 && dy >= 0) {
+    return {
+      d: `M${from.x} ${from.y}V${to.y}`,
+      label: { x: from.x, y: from.y + dy / 2 },
+    }
+  }
 
   // Target level with the source or above it (a node dragged under its own input): no room for
   // a step, so the edge swings out and back
   if (dy < radius * 2) {
     const reach = Math.max(60, Math.abs(dy) / 2 + 40)
     // Aligned ends would make the curve a straight line back through the nodes: bow it out to the side
-    const bow = Math.abs(dx) < 40 ? 110 : 0
+    const bow = Math.abs(dx) < 40
+      ? 110
+      : 0
     return {
       d: `M${from.x} ${from.y}C${from.x + bow} ${from.y + reach} ${to.x + bow} ${to.y - reach} ${to.x} ${to.y}`,
       label: { x: (from.x + to.x) / 2 + bow * 0.75, y: (from.y + to.y) / 2 },

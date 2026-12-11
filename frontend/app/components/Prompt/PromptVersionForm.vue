@@ -63,14 +63,20 @@ const detectedVariables = computed(() => undeclaredPlaceholders(texts.value, for
 const usage = computed(() => countPlaceholders(texts.value, form.value.variables))
 
 function addVariables(names: string[]) {
-  form.value.variables = [...form.value.variables, ...names]
+  form.value.variables = [
+    ...form.value.variables,
+    ...names,
+  ]
 }
 
 // Hovering a variable shows where the prompts use it; clicking walks through those places
 interface Selectable {
   select: (start: number, end: number) => void
 }
-const fields = [useTemplateRef<Selectable>('systemField'), useTemplateRef<Selectable>('userField')]
+const fields = [
+  useTemplateRef<Selectable>('systemField'),
+  useTemplateRef<Selectable>('userField'),
+]
 const active = ref<string | null>(null)
 const visits = new Map<string, number>()
 

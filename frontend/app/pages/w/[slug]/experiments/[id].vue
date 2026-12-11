@@ -51,7 +51,9 @@ const executions = computed(() => executionsData.value ?? [])
 const loading = computed(() => experimentPending.value && !experiment.value)
 // Why the experiment could not be shown, once a load has failed with nothing on screen
 const loadError = computed<FetchErrorKind | null>(() =>
-  !experiment.value && experimentError.value ? fetchErrorKind(experimentError.value) : null)
+  !experiment.value && experimentError.value
+    ? fetchErrorKind(experimentError.value)
+    : null)
 
 // State
 const showDeleteDialog = ref(false)
@@ -113,7 +115,13 @@ const analyzableExecutions = computed(() => [...executions.value]
   .sort((a, b) => parseApiDate(a.started_at).getTime() - parseApiDate(b.started_at).getTime()))
 
 const analyzeLink = computed(() => analyzableExecutions.value.length > 0 && experiment.value
-  ? { path: '/analyses/new', query: { executions: analyzableExecutions.value.map(e => e.id).join(','), name: experiment.value.name } }
+  ? {
+      path: '/analyses/new',
+      query: {
+        executions: analyzableExecutions.value.map(e => e.id).join(','),
+        name: experiment.value.name,
+      },
+    }
   : undefined)
 
 // The agents as the ordered list they were set up in, or wired as a graph. Only a sequence has a graph to show.
@@ -139,7 +147,10 @@ const datasetInfo = computed(() => {
 // Methods
 // Reads both again; what is on screen stays until they come back, and stays too if they fail
 async function loadExperiment() {
-  await Promise.all([refreshExperiment(), refreshExecutions()])
+  await Promise.all([
+    refreshExperiment(),
+    refreshExecutions(),
+  ])
 }
 
 async function handleDeleteExperiment() {
@@ -186,7 +197,12 @@ async function handleRerunExperiment() {
       // Show the status right away, before the run says anything
       if (experiment.value) {
         // Replaced, not patched: the fetched experiment is only reactive as a whole
-        experiment.value = { ...experiment.value, status: result.data.status === 'queued' ? 'queued' : 'running' }
+        experiment.value = {
+          ...experiment.value,
+          status: result.data.status === 'queued'
+            ? 'queued'
+            : 'running',
+        }
       }
     }
     else {
@@ -226,7 +242,9 @@ async function handleCancelExperiment() {
 const canResample = computed(() => canEdit.value && experiment.value?.sampling_type === 'random' && !experiment.value.batch_id)
 const sampleRedrawn = computed(() => {
   const seed = experiment.value?.sampling_seed
-  const latest = latestExecution.value ? sampleSeed(latestExecution.value) : null
+  const latest = latestExecution.value
+    ? sampleSeed(latestExecution.value)
+    : null
   return seed != null && latest != null && seed !== latest
 })
 
@@ -253,7 +271,9 @@ const datasetRows = computed(() => {
   const exp = experiment.value
   return latestExecution.value?.row_count
     ?? exp?.row_count
-    ?? (exp?.sampling_type === 'random' ? exp.sampling_size : null)
+    ?? (exp?.sampling_type === 'random'
+      ? exp.sampling_size
+      : null)
     ?? null
 })
 
@@ -277,15 +297,23 @@ const executionRows = computed(() => [...executions.value]
     return {
       execution,
       seed: sampleSeed(execution),
-      duration: seconds === null ? null : formatElapsed(seconds),
-      tokens: execution.total_tokens ? formatTokens(execution.total_tokens) : null,
-      cost: execution.total_cost_usd ? formatCost(execution.total_cost_usd) : null,
+      duration: seconds === null
+        ? null
+        : formatElapsed(seconds),
+      tokens: execution.total_tokens
+        ? formatTokens(execution.total_tokens)
+        : null,
+      cost: execution.total_cost_usd
+        ? formatCost(execution.total_cost_usd)
+        : null,
     }
   }))
 
 // Failed rows of an execution once it has stopped; a running one shows them in its live progress
 function failedRows(execution: ExperimentExecution): number {
-  return liveRun.value?.execution_id === execution.id ? 0 : (execution.rows_failed ?? 0)
+  return liveRun.value?.execution_id === execution.id
+    ? 0
+    : (execution.rows_failed ?? 0)
 }
 
 // Rows an execution got through: the results file's count, else the live one

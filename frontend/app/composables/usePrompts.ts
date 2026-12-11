@@ -27,8 +27,12 @@ function versionError(error: unknown, fallback: string): string {
   const detail = (error as { data?: { detail?: unknown } })?.data?.detail
   if (typeof detail === 'string')
     return detail
-  const first = Array.isArray(detail) ? (detail[0] as { msg?: unknown } | undefined)?.msg : undefined
-  return typeof first === 'string' ? first.replace(/^Value error, /, '') : fallback
+  const first = Array.isArray(detail)
+    ? (detail[0] as { msg?: unknown } | undefined)?.msg
+    : undefined
+  return typeof first === 'string'
+    ? first.replace(/^Value error, /, '')
+    : fallback
 }
 
 /**
@@ -118,7 +122,10 @@ export function usePrompts() {
     }
     catch (error) {
       console.error('Error creating prompt version:', error)
-      return { success: false, error: versionError(error, 'Failed to create prompt version') }
+      return {
+        success: false,
+        error: versionError(error, 'Failed to create prompt version'),
+      }
     }
   }
 
@@ -144,7 +151,10 @@ export function usePrompts() {
     }
     catch (error) {
       console.error('Error updating prompt version:', error)
-      return { success: false, error: versionError(error, 'Failed to update prompt version') }
+      return {
+        success: false,
+        error: versionError(error, 'Failed to update prompt version'),
+      }
     }
   }
 
@@ -171,7 +181,12 @@ export function usePrompts() {
     }
     catch (error) {
       const detail = (error as { data?: { detail?: unknown } })?.data?.detail
-      return { success: false as const, error: typeof detail === 'string' ? detail : 'Failed to render the prompt' }
+      return {
+        success: false as const,
+        error: typeof detail === 'string'
+          ? detail
+          : 'Failed to render the prompt',
+      }
     }
   }
 

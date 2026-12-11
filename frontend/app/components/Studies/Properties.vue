@@ -53,15 +53,17 @@ async function setStatus(status: StudyStatus) {
   }
 }
 
-const statusItems = computed(() => [STUDY_STATUSES.map(status => ({
-  label: status.label,
-  icon: status.icon,
-  // The icon keeps the colour it has everywhere else
-  ui: { itemLeadingIcon: status.tone },
-  type: 'checkbox' as const,
-  checked: status.value === props.study.status,
-  onSelect: () => setStatus(status.value),
-}))])
+const statusItems = computed(() => [
+  STUDY_STATUSES.map(status => ({
+    label: status.label,
+    icon: status.icon,
+    // The icon keeps the colour it has everywhere else
+    ui: { itemLeadingIcon: status.tone },
+    type: 'checkbox' as const,
+    checked: status.value === props.study.status,
+    onSelect: () => setStatus(status.value),
+  })),
+])
 
 // Every row is one 24px line (the height of the status button): label and value share its centre, and the tags can still wrap below
 const rowClass = 'grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-2 text-sm leading-6'

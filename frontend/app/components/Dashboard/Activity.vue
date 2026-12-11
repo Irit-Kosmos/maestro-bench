@@ -41,7 +41,9 @@ const { formatDate } = useUIHelpers()
 
 const longRange = computed(() => DASHBOARD_RANGES.find(r => r.value === range.value)?.long ?? '')
 // What a change is measured against: the period before, or for "all" what it totalled 30 days ago
-const against = computed(() => range.value === 'all' ? '30 days ago' : `previous ${longRange.value}`)
+const against = computed(() => range.value === 'all'
+  ? '30 days ago'
+  : `previous ${longRange.value}`)
 const againstLabel = computed(() => against.value.charAt(0).toUpperCase() + against.value.slice(1))
 
 interface Card {
@@ -73,7 +75,9 @@ function slice(bucket: DashboardBucket) {
 }
 
 function perExperiment(total: number, totals: DashboardTotals, format: (n: number) => string) {
-  return totals.experiments ? `${format(total / totals.experiments)} per experiment` : 'No experiments'
+  return totals.experiments
+    ? `${format(total / totals.experiments)} per experiment`
+    : 'No experiments'
 }
 
 const cards = computed<Card[]>(() => {
@@ -81,7 +85,9 @@ const cards = computed<Card[]>(() => {
   if (!a)
     return []
   const { current, previous, buckets } = a
-  const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+  const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1
+    ? one
+    : many}`
   const failures = failureRate(current)
 
   return [
@@ -128,13 +134,20 @@ const cards = computed<Card[]>(() => {
       // Short, so it stays clear of the bars: the rows behind the rate are in its tooltip
       hint: current.experiments_with_failures
         ? `${plural(current.experiments_with_failures, 'experiment', 'experiments')} affected`
-        : current.rows_done ? `${current.rows_failed.toLocaleString('en-US')} of ${current.rows_done.toLocaleString('en-US')} rows` : 'No rows processed',
+        : current.rows_done
+          ? `${current.rows_failed.toLocaleString('en-US')} of ${current.rows_done.toLocaleString('en-US')} rows`
+          : 'No rows processed',
       hintTitle: current.rows_done
         ? `${current.rows_failed.toLocaleString('en-US')} of ${current.rows_done.toLocaleString('en-US')} rows failed`
         : undefined,
       // The same experiments, over the same period, on the experiments list
       hintTo: current.experiments_with_failures
-        ? `/experiments?${new URLSearchParams({ failures: '1', ...(range.value === 'all' ? {} : { range: range.value }) })}`
+        ? `/experiments?${new URLSearchParams({
+          failures: '1',
+          ...(range.value === 'all'
+            ? {}
+            : { range: range.value }),
+        })}`
         : undefined,
       bars: buckets.map(b => b.rows_failed),
       barLabel: b => `${slice(b)} · ${plural(b.rows_failed, 'failed row', 'failed rows')}`,
@@ -153,14 +166,18 @@ function changeText(change: Change) {
 function changeIcon(change: Change) {
   if (change.kind === 'change' && change.percent < 0)
     return 'i-ph-arrow-down-right-bold'
-  return change.kind === 'change' && change.percent === 0 ? 'i-ph-minus-bold' : 'i-ph-arrow-up-right-bold'
+  return change.kind === 'change' && change.percent === 0
+    ? 'i-ph-minus-bold'
+    : 'i-ph-arrow-up-right-bold'
 }
 
 function changeClass(card: Card) {
   const { change } = card
   if (change.kind === 'none' || (change.kind === 'change' && change.percent === 0) || !card.worseWhenUp)
     return 'text-muted'
-  return change.kind === 'new' || change.percent > 0 ? 'text-error' : 'text-success'
+  return change.kind === 'new' || change.percent > 0
+    ? 'text-error'
+    : 'text-success'
 }
 </script>
 

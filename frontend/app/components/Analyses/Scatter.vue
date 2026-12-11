@@ -56,14 +56,23 @@ const points = computed<Point[]>(() => {
     const key = `${p.truth}|${p.pred}`
     let spot = spots.get(key)
     if (!spot) {
-      spot = { truth: p.truth, pred: p.pred, x: p.truth, y: p.pred, rows: [], count: 0 }
+      spot = {
+        truth: p.truth,
+        pred: p.pred,
+        x: p.truth,
+        y: p.pred,
+        rows: [],
+        count: 0,
+      }
       spots.set(key, spot)
     }
     spot.count++
     if (p.row_index !== null)
       spot.rows.push(p.row_index)
   }
-  return [...spots.values()]
+  return [
+    ...spots.values(),
+  ]
 })
 
 const diagonal = computed(() => [
@@ -93,30 +102,42 @@ const fmt = (n: number) => String(Number(n.toFixed(2))).replace('-', '−')
 
 function rowsList(rows: number[]) {
   const shown = rows.slice(0, MAX_LISTED_ROWS).join(', ')
-  return rows.length > MAX_LISTED_ROWS ? `Rows ${shown} and ${rows.length - MAX_LISTED_ROWS} more` : `Rows ${shown}`
+  return rows.length > MAX_LISTED_ROWS
+    ? `Rows ${shown} and ${rows.length - MAX_LISTED_ROWS} more`
+    : `Rows ${shown}`
 }
 
 function pointTooltip(d: Point) {
   const error = Number((d.pred - d.truth).toFixed(2))
   const delta = error === 0
     ? `<span class="inline-flex items-center gap-1 text-success">${ICONS.exact}Exact</span>`
-    : `<span class="inline-flex items-center gap-1 text-muted tabular-nums">${error > 0 ? ICONS.over : ICONS.under}${error > 0 ? '+' : ''}${fmt(error)}</span>`
+    : `<span class="inline-flex items-center gap-1 text-muted tabular-nums">${error > 0
+      ? ICONS.over
+      : ICONS.under}${error > 0
+      ? '+'
+      : ''}${fmt(error)}</span>`
   const line = (iconSvg: string, label: string, value: string) =>
     `<div class="flex items-center justify-between gap-6"><span class="inline-flex items-center gap-1.5 text-muted">${iconSvg}${label}</span><span class="font-medium tabular-nums text-highlighted">${value}</span></div>`
 
   return `<div class="min-w-44 text-xs">
     <div class="flex items-center justify-between gap-6 pb-2 mb-2 border-b border-default">
-      <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-highlighted">${d.count > 1 ? `${ICONS.rows}${d.count} rows` : `${ICONS.row}Row ${d.rows[0] ?? '?'}`}</span>
+      <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-highlighted">${d.count > 1
+        ? `${ICONS.rows}${d.count} rows`
+        : `${ICONS.row}Row ${d.rows[0] ?? '?'}`}</span>
       ${delta}
     </div>
     <div class="flex flex-col gap-1.5">
       ${line(ICONS.truth, 'Ground truth', fmt(d.truth))}
       ${line(ICONS.predicted, 'Predicted', fmt(d.pred))}
     </div>
-    ${d.count > 1 ? `<div class="mt-2 pt-2 border-t border-default text-muted tabular-nums">${rowsList(d.rows)}</div>` : ''}
+    ${d.count > 1
+      ? `<div class="mt-2 pt-2 border-t border-default text-muted tabular-nums">${rowsList(d.rows)}</div>`
+      : ''}
     ${d.rows.length === 0
       ? ''
-      : `<div class="inline-flex items-center gap-1.5 mt-2 pt-2 w-full border-t border-default text-muted">${ICONS.click}${d.rows.length > 1 ? 'Click to browse the rows' : 'Click to open the row'}</div>`}
+      : `<div class="inline-flex items-center gap-1.5 mt-2 pt-2 w-full border-t border-default text-muted">${ICONS.click}${d.rows.length > 1
+        ? 'Click to browse the rows'
+        : 'Click to open the row'}</div>`}
   </div>`
 }
 
@@ -142,8 +163,12 @@ const isSelected = (d: Point) => props.selectedRow != null && d.rows.includes(pr
 // The plot itself is a picture: this says what it shows, and the list under it makes each point reachable
 const summary = computed(() => {
   const total = points.value.reduce((sum, p) => sum + p.count, 0)
-  const exact = points.value.reduce((sum, p) => p.pred === p.truth ? sum + p.count : sum, 0)
-  return `Predicted against ground truth for ${props.run.label}: ${total} ${total === 1 ? 'row' : 'rows'}, ${exact} predicted exactly`
+  const exact = points.value.reduce((sum, p) => p.pred === p.truth
+    ? sum + p.count
+    : sum, 0)
+  return `Predicted against ground truth for ${props.run.label}: ${total} ${total === 1
+    ? 'row'
+    : 'rows'}, ${exact} predicted exactly`
 })
 
 // The list is built only once opened: a continuous score can leave hundreds of points

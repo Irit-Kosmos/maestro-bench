@@ -33,7 +33,9 @@ const parts = computed(() => [
 
 function describe(kind: 'experiment' | 'batch' | 'analysis', count: number): string {
   const meta = ITEM_KINDS[kind]
-  return `${count} ${count === 1 ? meta.label : meta.plural}`.toLowerCase()
+  return `${count} ${count === 1
+    ? meta.label
+    : meta.plural}`.toLowerCase()
 }
 </script>
 

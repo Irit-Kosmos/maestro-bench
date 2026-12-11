@@ -32,13 +32,19 @@ const props = defineProps<{
   failed?: boolean
 }>()
 
-const picks = defineModel<Record<string, string>>('picks', { default: () => ({}) })
+const picks = defineModel<Record<string, string>>('picks', {
+  default: () => ({}),
+})
 
 // Select items cannot have an empty value: this one stands for "no column"
 const NONE = '__none__'
 
-const missing = computed(() => props.headers ? missingColumns(props.used, props.headers, picks.value) : [])
-const shadowed = computed(() => props.headers ? shadowedColumns(columnMap(props.baseHeaders, props.headers, picks.value), props.headers) : [])
+const missing = computed(() => props.headers
+  ? missingColumns(props.used, props.headers, picks.value)
+  : [])
+const shadowed = computed(() => props.headers
+  ? shadowedColumns(columnMap(props.baseHeaders, props.headers, picks.value), props.headers)
+  : [])
 const renamed = computed(() => props.headers
   ? Object.entries(columnMap(props.baseHeaders, props.headers, picks.value)).filter(([base, column]) => base !== column).length
   : 0)
@@ -48,7 +54,10 @@ const rows = computed(() => {
   const used = new Set(props.used)
   return [...props.baseHeaders]
     .sort((a, b) => Number(used.has(b)) - Number(used.has(a)))
-    .map(base => ({ base, required: used.has(base) }))
+    .map(base => ({
+      base,
+      required: used.has(base),
+    }))
 })
 
 const items = computed(() => [
@@ -68,7 +77,12 @@ function valueOf(base: string) {
 }
 
 function pick(base: string, value: string) {
-  picks.value = { ...picks.value, [base]: value === NONE ? '' : value }
+  picks.value = {
+    ...picks.value,
+    [base]: value === NONE
+      ? ''
+      : value,
+  }
 }
 </script>
 

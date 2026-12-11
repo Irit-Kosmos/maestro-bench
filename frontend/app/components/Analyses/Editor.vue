@@ -105,7 +105,11 @@ function executionOf(executionId: number) {
 
 const executionItems = computed(() => (executions.value ?? []).map(e => ({
   label: `#${e.execution_id} · ${e.experiment_name}`,
-  description: [e.dataset_name, e.agents.map(a => a.model).join(', '), formatShortDate(e.started_at)]
+  description: [
+    e.dataset_name,
+    e.agents.map(a => a.model).join(', '),
+    formatShortDate(e.started_at),
+  ]
     .filter(Boolean)
     .join(' · '),
   value: e.execution_id,
@@ -114,7 +118,9 @@ const executionItems = computed(() => (executions.value ?? []).map(e => ({
 
 // The picker toggles executions: checking adds a run, unchecking drops every run of that execution
 const pickedExecutions = computed<number[]>({
-  get: () => [...new Set(form.value.runs.map(r => r.execution_id))],
+  get: () => [
+    ...new Set(form.value.runs.map(r => r.execution_id)),
+  ],
   set: (ids) => {
     const wanted = new Set(ids)
     const kept = form.value.runs.filter(r => wanted.has(r.execution_id))
@@ -122,7 +128,10 @@ const pickedExecutions = computed<number[]>({
     const added: AnalysisRunRef[] = ids
       .filter(id => !present.has(id))
       .map(id => ({ execution_id: id, agent_name: '', label: null }))
-    form.value.runs = [...kept, ...added]
+    form.value.runs = [
+      ...kept,
+      ...added,
+    ]
   },
 })
 
@@ -132,7 +141,9 @@ function agentsOf(executionId: number) {
 
 function agentItems(executionId: number) {
   return agentsOf(executionId).map(a => ({
-    label: a.model ? `${a.name} (${a.model})` : a.name,
+    label: a.model
+      ? `${a.name} (${a.model})`
+      : a.name,
     value: a.name,
   }))
 }
@@ -145,7 +156,9 @@ function modelOf(run: AnalysisRunRef) {
 
 // Renaming happens in place, on one row at a time
 const renaming = ref<number | null>(null)
-const vFocus = { mounted: (el: HTMLElement) => el.focus() }
+const vFocus = {
+  mounted: (el: HTMLElement) => el.focus(),
+}
 
 function stopRenaming(run: AnalysisRunRef) {
   run.label = null
@@ -211,12 +224,17 @@ const WHOLE_OUTPUT = '__whole_output__'
 const pathModel = computed({
   get: () => form.value.config.output_path || WHOLE_OUTPUT,
   set: (value: string) => {
-    form.value.config.output_path = value === WHOLE_OUTPUT ? '' : value
+    form.value.config.output_path = value === WHOLE_OUTPUT
+      ? ''
+      : value
   },
 })
 
 const pathItems = computed(() => {
-  const paths = new Set([...pathSuggestions.value, ...customPaths.value])
+  const paths = new Set([
+    ...pathSuggestions.value,
+    ...customPaths.value,
+  ])
   if (form.value.config.output_path)
     paths.add(form.value.config.output_path)
   return [
@@ -245,7 +263,9 @@ const kindMetrics = computed(() => (metrics.value ?? []).filter(m => m.kind === 
 
 function toggleMetric(key: string) {
   const selected = form.value.config.metrics
-  form.value.config.metrics = selected.includes(key) ? selected.filter(k => k !== key) : [...selected, key]
+  form.value.config.metrics = selected.includes(key)
+    ? selected.filter(k => k !== key)
+    : [...selected, key]
 }
 
 // Switching kind selects every metric of the new kind

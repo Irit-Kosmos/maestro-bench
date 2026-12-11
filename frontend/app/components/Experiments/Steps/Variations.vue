@@ -73,7 +73,9 @@ const datasetExtras = computed(() => (datasetAxis.value?.extras ?? []).filter(id
 const datasetItems = computed(() => (props.datasets ?? []).map(d => ({ label: d.name, value: d.id, disabled: d.id === props.baseDatasetId })))
 // The other datasets' columns stand for the base dataset's as it is on disk
 const canVaryDataset = computed(() => !!props.baseDatasetId && !props.datasetRenamed)
-const datasetValues = computed(() => props.baseDatasetId ? [props.baseDatasetId, ...datasetExtras.value] : datasetExtras.value)
+const datasetValues = computed(() => props.baseDatasetId
+  ? [props.baseDatasetId, ...datasetExtras.value]
+  : datasetExtras.value)
 
 function addDatasetAxis() {
   datasetAxis.value = { extras: [], picks: {} }
@@ -87,8 +89,12 @@ function setDatasets(selected: unknown) {
 }
 
 function setPicks(id: number, picks: Record<string, string>) {
-  if (datasetAxis.value)
-    datasetAxis.value = { ...datasetAxis.value, picks: { ...datasetAxis.value.picks, [id]: picks } }
+  if (datasetAxis.value) {
+    datasetAxis.value = {
+      ...datasetAxis.value,
+      picks: { ...datasetAxis.value.picks, [id]: picks },
+    }
+  }
 }
 
 function datasetName(id: number) {
@@ -107,7 +113,9 @@ function baseOf(variation: FieldVariationDraft) {
 // The current value is shown ticked and cannot be unticked: it is the setup the other values are compared to
 function withBase(variation: FieldVariationDraft): number[] {
   const base = baseOf(variation)
-  return base === null ? variation.extras : [base, ...variation.extras]
+  return base === null
+    ? variation.extras
+    : [base, ...variation.extras]
 }
 
 function onlyAdded(variation: FieldVariationDraft, selected: unknown): number[] {
@@ -119,8 +127,14 @@ function onlyAdded(variation: FieldVariationDraft, selected: unknown): number[] 
 function promptState(stepKey: string) {
   const config = steps.value.find(item => item.key === stepKey)?.config
   return (version: PromptVersion) => {
-    const added = addedVariables({ step_key: stepKey, field: 'prompt_version_id', extras: [version.id] }, config, props.promptVersions ?? [])
-    return added.length > 0 ? { description: `Adds ${added.join(', ')}` } : undefined
+    const added = addedVariables({
+      step_key: stepKey,
+      field: 'prompt_version_id',
+      extras: [version.id],
+    }, config, props.promptVersions ?? [])
+    return added.length > 0
+      ? { description: `Adds ${added.join(', ')}` }
+      : undefined
   }
 }
 
@@ -169,11 +183,16 @@ function add() {
   const stepKey = steps.value[0]?.key
   if (stepKey === undefined)
     return
-  variations.value = [...variations.value, newVariationDraft(stepKey, firstFreeField(stepKey))]
+  variations.value = [
+    ...variations.value,
+    newVariationDraft(stepKey, firstFreeField(stepKey)),
+  ]
 }
 
 function replace(index: number, draft: VariationDraft) {
-  variations.value = variations.value.map((v, i) => i === index ? draft : v)
+  variations.value = variations.value.map((v, i) => i === index
+    ? draft
+    : v)
 }
 
 // Another step or another field starts the axis over: its values were the old one's
@@ -206,10 +225,15 @@ function paramItems(stepKey: string, current: string) {
   const own = (model?.params ?? []).map(p => ({
     label: p.name,
     value: p.name,
-    description: p.name in sent ? `Now ${paramText(sent[p.name]!)}` : 'Not sent now',
+    description: p.name in sent
+      ? `Now ${paramText(sent[p.name]!)}`
+      : 'Not sent now',
   }))
   return current && !own.some(item => item.value === current)
-    ? [{ label: current, value: current, description: undefined }, ...own]
+    ? [
+        { label: current, value: current, description: undefined },
+        ...own,
+      ]
     : own
 }
 
@@ -224,7 +248,12 @@ function paramBase(stepKey: string, name: string) {
 
 function setParam(index: number, name: string) {
   const variation = variations.value[index]!
-  replace(index, { step_key: variation.step_key, field: 'param', param: name.trim(), extras: [] })
+  replace(index, {
+    step_key: variation.step_key,
+    field: 'param',
+    param: name.trim(),
+    extras: [],
+  })
 }
 
 function setParamValues(index: number, extras: JsonValue[]) {

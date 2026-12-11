@@ -73,7 +73,10 @@ function look(rect: DOMRect, radius: string, shadow: string) {
 
 function glide(from: DOMRect, to: DOMRect, radii: [string, string], shadows: [string, string]) {
   running = panel.value!.animate(
-    [look(from, radii[0], shadows[0]), look(to, radii[1], shadows[1])],
+    [
+      look(from, radii[0], shadows[0]),
+      look(to, radii[1], shadows[1]),
+    ],
     { duration: DURATION, easing: EASING, fill: 'both' },
   )
   return running
@@ -98,7 +101,10 @@ async function toggle() {
       settled.value = true
       return
     }
-    const anim = glide(from, el.getBoundingClientRect(), [fromRadius, radiusOf(el)], [NO_SHADOW, SHADOW])
+    const anim = glide(from, el.getBoundingClientRect(), [
+      fromRadius,
+      radiusOf(el),
+    ], [NO_SHADOW, SHADOW])
     const done = await anim.finished.then(() => true, () => false)
     // Settled on the real thing: nothing left to hold
     if (running === anim)

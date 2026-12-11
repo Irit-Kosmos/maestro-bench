@@ -57,10 +57,14 @@ const icon = computed(() => aggregator.value ? 'i-ph-function-bold' : 'i-ph-ghos
 const outputsLabel = computed(() => (props.item.config.formulas ?? []).map(f => f.name).filter(Boolean).join(', '))
 
 const prompt = computed(() => props.promptVersions.find(v => v.id === props.item.config.prompt_version_id))
-const promptLabel = computed(() => prompt.value ? `${prompt.value.prompt?.name || 'Unknown'} v${prompt.value.version}` : null)
+const promptLabel = computed(() => prompt.value
+  ? `${prompt.value.prompt?.name || 'Unknown'} v${prompt.value.version}`
+  : null)
 const model = computed(() => props.models.find(m => m.id === props.item.config.model_id) ?? null)
 
-const issueSummary = computed(() => props.issues.length === 1 ? props.issues[0] : `${props.issues.length} to fix`)
+const issueSummary = computed(() => props.issues.length === 1
+  ? props.issues[0]
+  : `${props.issues.length} to fix`)
 </script>
 
 <template>

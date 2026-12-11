@@ -37,11 +37,16 @@ const opened = ref<ReadonlySet<number>>(new Set())
 // Folds that were opened, flattened with the rest so one loop renders everything
 const entries = computed<Entry[]>(() =>
   props.items.flatMap((item, index): Entry[] => {
-    if (item.kind !== 'fold')
-      return [{ type: 'row', row: item, revealed: false }]
+    if (item.kind !== 'fold') {
+      return [
+        { type: 'row', row: item, revealed: false },
+      ]
+    }
     return opened.value.has(index)
       ? item.rows.map(row => ({ type: 'row', row, revealed: true }))
-      : [{ type: 'fold', fold: item, index }]
+      : [
+          { type: 'fold', fold: item, index },
+        ]
   }),
 )
 

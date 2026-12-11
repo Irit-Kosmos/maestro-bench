@@ -68,7 +68,11 @@ const upstreamItems = computed(() => props.upstreamSteps.map(step => ({ label: s
 function sourceItems(current: AgentInputMapping | undefined) {
   return [
     { label: 'Dataset column', value: 'dataset' },
-    ...(props.upstreamSteps.length > 0 || current?.source === 'agent' ? [{ label: 'Previous agent', value: 'agent' }] : []),
+    ...(props.upstreamSteps.length > 0 || current?.source === 'agent'
+      ? [
+          { label: 'Previous agent', value: 'agent' },
+        ]
+      : []),
     { label: props.staticLabel, value: 'static' },
   ]
 }
@@ -81,7 +85,9 @@ function defaultSourceStep(variable: string): string | undefined {
   const candidates = props.upstreamSteps
   const name = simplify(variable)
   const named = candidates.find(step => simplify(step.label) === name)
-    ?? (name ? candidates.find(step => simplify(step.label).startsWith(name)) : undefined)
+    ?? (name
+      ? candidates.find(step => simplify(step.label).startsWith(name))
+      : undefined)
   if (named)
     return named.key
   const taken = new Set((props.mappings ?? [])
@@ -107,8 +113,12 @@ function chooseSource(variable: string, source: AgentInputMapping['source']) {
 }
 
 function patchMapping(row: (typeof rows.value)[number], patch: Partial<AgentInputMapping>) {
-  if (row.mapping)
-    emit('setMapping', { ...row.mapping, ...patch })
+  if (row.mapping) {
+    emit('setMapping', {
+      ...row.mapping,
+      ...patch,
+    })
+  }
 }
 </script>
 

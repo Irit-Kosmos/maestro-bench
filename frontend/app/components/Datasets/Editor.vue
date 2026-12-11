@@ -62,12 +62,16 @@ const isFiltering = computed(() => appliedQuery.value.trim() !== '')
 
 const countLabel = computed(() => {
   const total = rows.value.length.toLocaleString('en-US')
-  return isFiltering.value ? `${displayedRows.value.length.toLocaleString('en-US')} of ${total}` : total
+  return isFiltering.value
+    ? `${displayedRows.value.length.toLocaleString('en-US')} of ${total}`
+    : total
 })
 
 const changeSummary = computed(() => {
   const parts: string[] = []
-  const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
+  const plural = (n: number, noun: string) => `${n} ${noun}${n === 1
+    ? ''
+    : 's'}`
   if (editedCellCount.value)
     parts.push(`${plural(editedCellCount.value, 'cell')} edited`)
   if (addedRowCount.value)
@@ -79,7 +83,9 @@ const changeSummary = computed(() => {
 
 const confirmMessage = computed(() => {
   const n = props.experimentCount ?? 0
-  return `This dataset is used in ${n} experiment${n === 1 ? '' : 's'}. Saving rewrites the file they read, so their results can no longer be reproduced from this data. Past results are kept.`
+  return `This dataset is used in ${n} experiment${n === 1
+    ? ''
+    : 's'}. Saving rewrites the file they read, so their results can no longer be reproduced from this data. Past results are kept.`
 })
 
 onMounted(() => {
@@ -109,7 +115,9 @@ async function doSave() {
 
   if (result.success) {
     conflict.value = false
-    ok('Dataset saved', { description: `${changes} change${changes === 1 ? '' : 's'} written to the file.` })
+    ok('Dataset saved', { description: `${changes} change${changes === 1
+      ? ''
+      : 's'} written to the file.` })
     return
   }
 

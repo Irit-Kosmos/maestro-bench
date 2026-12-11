@@ -54,21 +54,33 @@ const activeSort = computed(() => activeSortSpec(props.sorts, sortBy.value))
 
 const groupValue = computed({
   get: () => activeGroup.value?.key ?? NONE,
-  set: (value: string) => { groupBy.value = value === NONE ? null : value },
+  set: (value: string) => {
+    groupBy.value = value === NONE
+      ? null
+      : value
+  },
 })
 const sortValue = computed({
   get: () => activeSort.value?.key ?? NONE,
   set: (value: string) => {
     const spec = props.sorts.find(found => found.key === value)
-    sortBy.value = spec ? pickSort(spec, sortBy.value) : null
+    sortBy.value = spec
+      ? pickSort(spec, sortBy.value)
+      : null
   },
 })
 
 const direction = computed(() => activeSort.value ? sortBy.value!.direction : null)
 
 function flipDirection() {
-  if (activeSort.value)
-    sortBy.value = { key: activeSort.value.key, direction: direction.value === 'asc' ? 'desc' : 'asc' }
+  if (activeSort.value) {
+    sortBy.value = {
+      key: activeSort.value.key,
+      direction: direction.value === 'asc'
+        ? 'desc'
+        : 'asc',
+    }
+  }
 }
 
 const summary = computed(() => [

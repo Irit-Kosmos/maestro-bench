@@ -40,7 +40,9 @@ useBreadcrumbLabel(() => prompt.value?.name)
 
 // Page meta
 useSeoMeta({
-  title: computed(() => prompt.value ? `${prompt.value.name} - Prompts` : 'Prompt Details'),
+  title: computed(() => prompt.value
+    ? `${prompt.value.name} - Prompts`
+    : 'Prompt Details'),
   description: computed(() => prompt.value?.description || 'View and manage prompt versions'),
 })
 
@@ -83,7 +85,9 @@ const selectedId = computed<number | null>({
   },
   set(id) {
     // Another version means another "version before": a base picked by hand does not follow
-    router.replace({ query: { ...route.query, v: id ?? undefined, base: undefined } })
+    router.replace({
+      query: { ...route.query, v: id ?? undefined, base: undefined },
+    })
   },
 })
 
@@ -94,7 +98,9 @@ const canCompare = computed(() => versions.value.length >= 2)
 const changesOn = computed(() => route.query.diff === '1' && canCompare.value)
 const pickedBaseId = computed(() => {
   const id = Number.parseInt(String(route.query.base))
-  return Number.isNaN(id) ? null : id
+  return Number.isNaN(id)
+    ? null
+    : id
 })
 
 const { base, diff, stats, load: loadDiff } = usePromptDiff(sortedVersions, selected, pickedBaseId)
@@ -103,11 +109,22 @@ const baseCandidates = computed(() => sortedVersions.value.filter(version => ver
 function setChanges(on: boolean) {
   if (on)
     loadDiff()
-  router.replace({ query: { ...route.query, diff: on ? '1' : undefined, base: on ? route.query.base : undefined } })
+  router.replace({
+    query: {
+      ...route.query,
+      diff: on ? '1' : undefined,
+      base: on ? route.query.base : undefined,
+    },
+  })
 }
 
 function setBase(id: number) {
-  router.replace({ query: { ...route.query, base: String(id) } })
+  router.replace({
+    query: {
+      ...route.query,
+      base: String(id),
+    },
+  })
 }
 
 // On desktop the block fills the page (top bar and body padding taken off), so only the panes inside scroll
@@ -118,7 +135,17 @@ const mode = ref<'view' | 'edit' | 'create'>('view')
 const saving = ref(false)
 
 function emptyForm(): PromptVersionFormValues {
-  return { version: '', system_prompt: '', user_prompt: '', variables: [], notes: '', is_active: true, is_default: false, output_format: 'text', output_schema: '' }
+  return {
+    version: '',
+    system_prompt: '',
+    user_prompt: '',
+    variables: [],
+    notes: '',
+    is_active: true,
+    is_default: false,
+    output_format: 'text',
+    output_schema: '',
+  }
 }
 
 function formFrom(version: PromptVersion): PromptVersionFormValues {
@@ -131,7 +158,9 @@ function formFrom(version: PromptVersion): PromptVersionFormValues {
     is_active: version.is_active,
     is_default: version.is_default,
     output_format: version.output_format,
-    output_schema: version.output_schema ? formatSchema(version.output_schema) : '',
+    output_schema: version.output_schema
+      ? formatSchema(version.output_schema)
+      : '',
   }
 }
 
@@ -155,9 +184,16 @@ function startEdit() {
 function startCreate() {
   if (!canEdit.value)
     return
-  const base = selected.value ? formFrom(selected.value) : emptyForm()
+  const base = selected.value
+    ? formFrom(selected.value)
+    : emptyForm()
   // The first version needs no thinking about numbering
-  openForm('create', { ...base, version: selected.value ? '' : '1', notes: '', is_default: false })
+  openForm('create', {
+    ...base,
+    version: selected.value ? '' : '1',
+    notes: '',
+    is_default: false,
+  })
 }
 
 // Leaving the form with unsaved changes asks first; everything else goes straight through
@@ -206,7 +242,9 @@ function payloadFrom(values: PromptVersionFormValues) {
     is_default: values.is_default,
     output_format: values.output_format,
     // Checked by the form before it saves
-    output_schema: values.output_format === 'schema' ? JSON.parse(values.output_schema) as JsonObject : null,
+    output_schema: values.output_format === 'schema'
+      ? JSON.parse(values.output_schema) as JsonObject
+      : null,
   }
 }
 
@@ -215,8 +253,11 @@ async function save() {
   try {
     if (mode.value === 'create') {
       const result = await createPromptVersion(promptId, payloadFrom(form.value))
-      if (!result.success)
-        return showCreateError('Version', typeof result.error === 'string' ? result.error : undefined)
+      if (!result.success) {
+        return showCreateError('Version', typeof result.error === 'string'
+          ? result.error
+          : undefined)
+      }
       showCreateSuccess('Version')
       await loadVersions()
       mode.value = 'view'
@@ -224,15 +265,20 @@ async function save() {
     }
     else if (selected.value) {
       const result = await updatePromptVersion(selected.value.id, payloadFrom(form.value))
-      if (!result.success)
-        return showUpdateError('Version', typeof result.error === 'string' ? result.error : undefined)
+      if (!result.success) {
+        return showUpdateError('Version', typeof result.error === 'string'
+          ? result.error
+          : undefined)
+      }
       showUpdateSuccess('Version')
       await loadVersions()
       mode.value = 'view'
     }
   }
   catch (err) {
-    const message = err instanceof Error ? err.message : undefined
+    const message = err instanceof Error
+      ? err.message
+      : undefined
     if (mode.value === 'create')
       showCreateError('Version', message)
     else
@@ -248,10 +294,14 @@ async function patchSelected(patch: { is_default?: boolean, is_active?: boolean 
   if (!selected.value)
     return
   const result = await updatePromptVersion(selected.value.id, patch)
-  if (result.success)
+  if (result.success) {
     await loadVersions()
-  else
-    showUpdateError('Version', typeof result.error === 'string' ? result.error : undefined)
+  }
+  else {
+    showUpdateError('Version', typeof result.error === 'string'
+      ? result.error
+      : undefined)
+  }
 }
 
 // Delete
@@ -271,15 +321,20 @@ async function confirmDelete() {
   deleting.value = true
   try {
     const result = await deletePromptVersion(selected.value.id)
-    if (!result.success)
-      return showDeleteError('Version', typeof result.error === 'string' ? result.error : undefined)
+    if (!result.success) {
+      return showDeleteError('Version', typeof result.error === 'string'
+        ? result.error
+        : undefined)
+    }
     showDeleteSuccess('Version')
     showDeleteDialog.value = false
     selectedId.value = null
     await loadVersions()
   }
   catch (err) {
-    showDeleteError('Version', err instanceof Error ? err.message : undefined)
+    showDeleteError('Version', err instanceof Error
+      ? err.message
+      : undefined)
   }
   finally {
     deleting.value = false
@@ -316,14 +371,19 @@ async function handleEditPrompt() {
   updatingPrompt.value = true
   try {
     const result = await updatePrompt(promptId, editPromptData.value)
-    if (!result.success)
-      return showUpdateError('Prompt', typeof result.error === 'string' ? result.error : undefined)
+    if (!result.success) {
+      return showUpdateError('Prompt', typeof result.error === 'string'
+        ? result.error
+        : undefined)
+    }
     showUpdateSuccess('Prompt')
     showEditPromptModal.value = false
     await refresh()
   }
   catch (err) {
-    showUpdateError('Prompt', err instanceof Error ? err.message : undefined)
+    showUpdateError('Prompt', err instanceof Error
+      ? err.message
+      : undefined)
   }
   finally {
     updatingPrompt.value = false

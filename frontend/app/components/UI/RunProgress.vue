@@ -35,7 +35,9 @@ const props = defineProps<{
 }>()
 
 const { runOf } = useLiveRuns()
-const current = computed(() => props.run ?? (props.experimentId === undefined ? undefined : runOf(props.experimentId)))
+const current = computed(() => props.run ?? (props.experimentId === undefined
+  ? undefined
+  : runOf(props.experimentId)))
 </script>
 
 <template>

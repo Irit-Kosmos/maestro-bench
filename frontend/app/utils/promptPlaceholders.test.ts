@@ -24,7 +24,11 @@ describe('findPlaceholders', () => {
   it('finds Jinja placeholders whatever the spacing, and tells declared from undeclared', () => {
     const text = 'Hi {{ name }}, {{city}} and {{ other }}'
     const found = findPlaceholders(text, ['name', 'city'])
-    expect(found.map(p => [p.name, p.declared])).toEqual([['name', true], ['city', true], ['other', false]])
+    expect(found.map(p => [p.name, p.declared])).toEqual([
+      ['name', true],
+      ['city', true],
+      ['other', false],
+    ])
     expect(text.slice(found[0]!.start, found[0]!.end)).toBe('{{ name }}')
   })
 
@@ -38,7 +42,10 @@ describe('findPlaceholders', () => {
 
   it('finds XML slots of declared variables, with both tags', () => {
     const found = findPlaceholders('<answer></answer> and <other></other>', ['answer'])
-    expect(found.map(p => [p.name, p.closing])).toEqual([['answer', false], ['answer', true]])
+    expect(found.map(p => [p.name, p.closing])).toEqual([
+      ['answer', false],
+      ['answer', true],
+    ])
   })
 
   it('leaves XML slots alone once the text uses {{', () => {
@@ -57,7 +64,9 @@ describe('splitPlaceholders', () => {
   })
 
   it('returns one plain segment when nothing matches', () => {
-    expect(splitPlaceholders('plain', ['x'])).toEqual([{ text: 'plain' }])
+    expect(splitPlaceholders('plain', ['x'])).toEqual([
+      { text: 'plain' },
+    ])
     expect(splitPlaceholders('', ['x'])).toEqual([])
   })
 })

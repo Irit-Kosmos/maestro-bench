@@ -58,8 +58,12 @@ function hintOf(agent: Agent) {
   const summary = agent.description || defaultSummary(agent)
   if (count === 0)
     return summary
-  const added = count === 1 ? 'Already added: add it again' : `Added ${count} times: add it again`
-  return summary ? `${added} · ${summary}` : added
+  const added = count === 1
+    ? 'Already added: add it again'
+    : `Added ${count} times: add it again`
+  return summary
+    ? `${added} · ${summary}`
+    : added
 }
 
 function defaultSummary(agent: Agent) {
@@ -68,7 +72,9 @@ function defaultSummary(agent: Agent) {
   const version = props.promptVersions?.find(v => v.id === agent.default_prompt_version_id)
   const model = props.models?.find(m => m.id === agent.default_model_id)
   return [
-    version ? `${version.prompt?.name || 'Unknown'} v${version.version}` : null,
+    version
+      ? `${version.prompt?.name || 'Unknown'} v${version.version}`
+      : null,
     model?.name,
   ].filter(Boolean).join(' · ')
 }
@@ -83,7 +89,9 @@ const menuItems = computed<any[]>(() => {
       label: agent.name,
       hint: hintOf(agent),
       value: agent.id,
-      icon: agent.kind === 'aggregator' ? 'i-ph-function-bold' : 'i-ph-ghost-bold',
+      icon: agent.kind === 'aggregator'
+        ? 'i-ph-function-bold'
+        : 'i-ph-ghost-bold',
     }))
 
   const taken = allAgents.value.some(agent => agent.name.trim().toLowerCase() === term)
@@ -91,15 +99,28 @@ const menuItems = computed<any[]>(() => {
     if (entries.length > 0)
       entries.push({ type: 'separator' as const })
     entries.push(
-      { label: `Create agent “${name}”`, value: NEW_AGENT, icon: 'i-ph-ghost-bold', onSelect: () => startCreate('llm', name) },
-      { label: `Create aggregator “${name}”`, value: NEW_AGGREGATOR, icon: 'i-ph-function-bold', hint: 'Combines agents with formulas', onSelect: () => startCreate('aggregator', name) },
+      {
+        label: `Create agent “${name}”`,
+        value: NEW_AGENT,
+        icon: 'i-ph-ghost-bold',
+        onSelect: () => startCreate('llm', name),
+      },
+      {
+        label: `Create aggregator “${name}”`,
+        value: NEW_AGGREGATOR,
+        icon: 'i-ph-function-bold',
+        hint: 'Combines agents with formulas',
+        onSelect: () => startCreate('aggregator', name),
+      },
     )
   }
   return entries
 })
 
 function onPick(value: unknown) {
-  const agent = typeof value === 'number' ? allAgents.value.find(a => a.id === value) : undefined
+  const agent = typeof value === 'number'
+    ? allAgents.value.find(a => a.id === value)
+    : undefined
   if (agent)
     emit('add', agent)
   nextTick(() => {
@@ -126,7 +147,9 @@ async function onCreate(data: CreateAgentForm) {
   const result = await createAgent(data)
   creating.value = false
   if (!result.success) {
-    fail(data.kind === 'aggregator' ? 'Couldn’t create the aggregator' : 'Couldn’t create the agent', result.error)
+    fail(data.kind === 'aggregator'
+      ? 'Couldn’t create the aggregator'
+      : 'Couldn’t create the agent', result.error)
     return
   }
   showCreate.value = false

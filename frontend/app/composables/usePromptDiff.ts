@@ -43,10 +43,22 @@ export interface VersionDiff {
 
 // Each field as text, compared line by line; the output as what it asks for (its schema as JSON)
 const FIELDS: (Pick<FieldDiff, 'key' | 'label'> & { text: (version: PromptVersion) => string | null })[] = [
-  { key: 'system_prompt', label: 'System prompt', text: version => version.system_prompt },
-  { key: 'user_prompt', label: 'User prompt', text: version => version.user_prompt },
+  {
+    key: 'system_prompt',
+    label: 'System prompt',
+    text: version => version.system_prompt,
+  },
+  {
+    key: 'user_prompt',
+    label: 'User prompt',
+    text: version => version.user_prompt,
+  },
   { key: 'output', label: 'Output', text: outputText },
-  { key: 'notes', label: 'Notes', text: version => version.notes },
+  {
+    key: 'notes',
+    label: 'Notes',
+    text: version => version.notes,
+  },
 ]
 
 function outputText(version: PromptVersion): string | null {
@@ -63,7 +75,13 @@ const STATS_BATCH = 6
 
 function signature(base: PromptVersion, next: PromptVersion): string {
   return [base, next]
-    .flatMap(version => [version.system_prompt, version.user_prompt, version.variables, version.notes, outputText(version)])
+    .flatMap(version => [
+      version.system_prompt,
+      version.user_prompt,
+      version.variables,
+      version.notes,
+      outputText(version),
+    ])
     .join('\u0001')
 }
 
@@ -105,7 +123,9 @@ export function usePromptDiff(
 
   function previousOf(version: PromptVersion): PromptVersion | null {
     const index = versions.value.findIndex(candidate => candidate.id === version.id)
-    return index >= 0 ? versions.value[index + 1] ?? null : null
+    return index >= 0
+      ? versions.value[index + 1] ?? null
+      : null
   }
 
   const base = computed<PromptVersion | null>(() => {
@@ -158,7 +178,9 @@ export function usePromptDiff(
     const module = lib.value
     const from = base.value
     const to = selected.value
-    return module && from && to ? compute(module, from, to) : null
+    return module && from && to
+      ? compute(module, from, to)
+      : null
   })
 
   // Counters for the list: each version against the one before it, lines only, off the critical path
@@ -175,7 +197,9 @@ export function usePromptDiff(
     const pending = list.flatMap((version, index) => {
       const previous = list[index + 1]
       return previous && statSignatures.get(version.id) !== signature(previous, version)
-        ? [{ version, previous }]
+        ? [
+            { version, previous },
+          ]
         : []
     })
 

@@ -37,7 +37,9 @@ const { formatDate } = useUIHelpers()
 const { data: study, pending, error, refresh } = await useMyLazyFetch<StudyDetail>(() => `/studies/${studyId.value}`)
 
 useBreadcrumbLabel(() => study.value?.name)
-useSeoMeta({ title: () => study.value?.name ?? 'Study' })
+useSeoMeta({
+  title: () => study.value?.name ?? 'Study',
+})
 
 const archived = computed(() => study.value?.status === 'archived')
 
@@ -47,7 +49,12 @@ const refreshJournal = () => refreshNuxtData(`notes-study-${studyId.value}`)
 
 // What changed may show in the lists too (the sidebar, the studies page)
 async function reload() {
-  await Promise.all([refresh(), refreshStudies(), refreshTimeline(), refreshJournal()])
+  await Promise.all([
+    refresh(),
+    refreshStudies(),
+    refreshTimeline(),
+    refreshJournal(),
+  ])
 }
 
 // --- Tabs: kept in the address, so a link opens on the right one ---
@@ -56,13 +63,19 @@ const ALL_TABS = ['overview', 'items', 'activity'] as const
 type Tab = typeof ALL_TABS[number]
 
 // Behind a public link there is no activity: it is made of notes and of who did what
-const TABS: readonly Tab[] = isShared.value ? ALL_TABS.filter(name => name !== 'activity') : ALL_TABS
+const TABS: readonly Tab[] = isShared.value
+  ? ALL_TABS.filter(name => name !== 'activity')
+  : ALL_TABS
 
 const tab = computed<Tab>({
   get: () => TABS.find(name => name === route.query.tab) ?? 'overview',
   set: (value) => {
     const { tab: _tab, ...query } = route.query
-    router.replace({ query: value === 'overview' ? query : { ...query, tab: value } })
+    router.replace({
+      query: value === 'overview'
+        ? query
+        : { ...query, tab: value },
+    })
   },
 })
 
@@ -151,18 +164,49 @@ async function handleDelete() {
 const menu = computed(() => [
   [
     archived.value
-      ? { label: 'Unarchive', icon: 'i-ph-archive-bold', onSelect: () => setStatus('active') }
-      : { label: 'Archive', icon: 'i-ph-archive-bold', onSelect: () => setStatus('archived') },
+      ? {
+          label: 'Unarchive',
+          icon: 'i-ph-archive-bold',
+          onSelect: () => setStatus('active'),
+        }
+      : {
+          label: 'Archive',
+          icon: 'i-ph-archive-bold',
+          onSelect: () => setStatus('archived'),
+        },
   ],
-  [{ label: 'Delete study', icon: 'i-ph-trash-bold', color: 'error' as const, onSelect: () => { showDeleteDialog.value = true } }],
+  [
+    {
+      label: 'Delete study',
+      icon: 'i-ph-trash-bold',
+      color: 'error' as const,
+      onSelect: () => { showDeleteDialog.value = true },
+    },
+  ],
 ])
 
 const stats = computed(() => study.value
   ? [
-      { label: 'Items', value: String(itemCount(study.value.counts)) },
-      { label: 'Executions', value: study.value.execution_count ? String(study.value.execution_count) : '—' },
-      { label: 'Tokens', value: formatTokens(study.value.total_tokens), title: formatCount(study.value.total_tokens) },
-      { label: 'Cost', value: formatCost(study.value.total_cost_usd), title: formatCostPrecise(study.value.total_cost_usd) },
+      {
+        label: 'Items',
+        value: String(itemCount(study.value.counts)),
+      },
+      {
+        label: 'Executions',
+        value: study.value.execution_count
+          ? String(study.value.execution_count)
+          : '—',
+      },
+      {
+        label: 'Tokens',
+        value: formatTokens(study.value.total_tokens),
+        title: formatCount(study.value.total_tokens),
+      },
+      {
+        label: 'Cost',
+        value: formatCost(study.value.total_cost_usd),
+        title: formatCostPrecise(study.value.total_cost_usd),
+      },
     ]
   : [])
 </script>

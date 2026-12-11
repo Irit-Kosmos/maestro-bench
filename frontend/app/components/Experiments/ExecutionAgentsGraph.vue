@@ -36,7 +36,9 @@ function mappingsOf(snapshot: AgentExecutionSnapshot): AgentInputMapping[] {
     return []
   try {
     const parsed = JSON.parse(snapshot.final_input_mappings)
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed)
+      ? parsed
+      : []
   }
   catch {
     return []
@@ -50,12 +52,20 @@ const dependencies = computed(() => {
   return new Map(list.map((snapshot, index) => {
     const carried = new Map<AgentExecutionSnapshot, string[]>()
     // An aggregator keeps the mappings of variables its formulas no longer read
-    const used = snapshot.kind === 'aggregator' ? formulaVariables(parseSnapshotFormulas(snapshot)) : null
+    const used = snapshot.kind === 'aggregator'
+      ? formulaVariables(parseSnapshotFormulas(snapshot))
+      : null
     for (const m of mappingsOf(snapshot).filter(m => m.source === 'agent' && (!used || used.includes(m.variable)))) {
       const wanted = mappingSource(m)
-      const source = wanted === undefined ? undefined : list.slice(0, index).find(a => snapshotStep(a) === wanted)
-      if (source)
-        carried.set(source, [...(carried.get(source) ?? []), m.variable])
+      const source = wanted === undefined
+        ? undefined
+        : list.slice(0, index).find(a => snapshotStep(a) === wanted)
+      if (source) {
+        carried.set(source, [
+          ...(carried.get(source) ?? []),
+          m.variable,
+        ])
+      }
     }
     return [snapshot, carried]
   }))

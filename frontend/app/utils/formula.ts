@@ -37,7 +37,19 @@ export const FORMULA_FUNCTIONS: { name: string, signature: string, description: 
 ]
 
 const FUNCTION_NAMES = new Set(FORMULA_FUNCTIONS.map(f => f.name))
-const KEYWORDS = new Set(['and', 'or', 'not', 'if', 'else', 'True', 'False', 'None', 'in', 'is', 'lambda'])
+const KEYWORDS = new Set([
+  'and',
+  'or',
+  'not',
+  'if',
+  'else',
+  'True',
+  'False',
+  'None',
+  'in',
+  'is',
+  'lambda',
+])
 
 // Strings, numbers (so `1e5` is not read as a variable `e5`), names, then any other character
 const TOKEN = /\s+|"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-z_]\w*|./giy
@@ -73,7 +85,9 @@ export function formulaVariables(formulas: readonly FormulaOutput[] | undefined)
   return variables
 }
 
-export const DEFAULT_FORMULAS: FormulaOutput[] = [{ name: 'score', formula: '' }]
+export const DEFAULT_FORMULAS: FormulaOutput[] = [
+  { name: 'score', formula: '' },
+]
 
 /** What still blocks an aggregator from running, in words (backend formula errors excluded) */
 export function aggregatorIssues(config: AgentConfiguration | undefined): string[] {
@@ -84,12 +98,18 @@ export function aggregatorIssues(config: AgentConfiguration | undefined): string
   if (formulas.some(f => !f.name.trim()))
     issues.push('Name every output')
   const blank = formulas.filter(f => f.name.trim() && !f.formula.trim())
-  if (blank.length > 0)
-    issues.push(blank.length === 1 ? `Write the formula of ${blank[0]!.name}` : `Write ${blank.length} formulas`)
+  if (blank.length > 0) {
+    issues.push(blank.length === 1
+      ? `Write the formula of ${blank[0]!.name}`
+      : `Write ${blank.length} formulas`)
+  }
   const mapped = new Set((config?.input_mappings ?? []).filter(isFormulaMappingComplete).map(m => m.variable))
   const unmapped = formulaVariables(formulas).filter(v => !mapped.has(v))
-  if (unmapped.length > 0)
-    issues.push(unmapped.length === 1 ? `Map variable ${unmapped[0]}` : `Map ${unmapped.length} variables`)
+  if (unmapped.length > 0) {
+    issues.push(unmapped.length === 1
+      ? `Map variable ${unmapped[0]}`
+      : `Map ${unmapped.length} variables`)
+  }
   return issues
 }
 
@@ -104,8 +124,11 @@ export function isFormulaMappingComplete(mapping: AgentInputMapping | undefined)
 export function formatFormulaValue(value: unknown): string {
   if (Array.isArray(value))
     return `[${value.map(formatFormulaValue).join(', ')}]`
-  if (typeof value === 'number')
-    return Number.isInteger(value) ? String(value) : String(Number(value.toPrecision(6)))
+  if (typeof value === 'number') {
+    return Number.isInteger(value)
+      ? String(value)
+      : String(Number(value.toPrecision(6)))
+  }
   if (typeof value === 'string')
     return JSON.stringify(value)
   return String(value)
@@ -117,7 +140,9 @@ export function parseSnapshotFormulas(snapshot: Pick<AgentExecutionSnapshot, 'fi
     return []
   try {
     const parsed = JSON.parse(snapshot.final_formulas)
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed)
+      ? parsed
+      : []
   }
   catch {
     return []

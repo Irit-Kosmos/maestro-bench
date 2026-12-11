@@ -46,11 +46,15 @@ function paramsHint(m: Model): string | null {
   const [first, ...others] = m.params
   if (!first)
     return null
-  return others.length > 0 ? `${formatParam(first.name, first.value)} +${others.length}` : formatParam(first.name, first.value)
+  return others.length > 0
+    ? `${formatParam(first.name, first.value)} +${others.length}`
+    : formatParam(first.name, first.value)
 }
 
 const selectedIds = computed(() => new Set(
-  (Array.isArray(model.value) ? model.value : [model.value]).filter((id): id is number => typeof id === 'number'),
+  (Array.isArray(model.value)
+    ? model.value
+    : [model.value]).filter((id): id is number => typeof id === 'number'),
 ))
 
 // Typed loosely: label rows and model rows share one list, which the menu's own typing can't express
@@ -60,11 +64,19 @@ const items = computed<any[][]>(() => {
     if (!m.is_active && !selectedIds.value.has(m.id) && m.id !== props.lockedId)
       continue
     const key = providerMeta(m.provider).key
-    byProvider.set(key, [...(byProvider.get(key) ?? []), m])
+    byProvider.set(key, [
+      ...(byProvider.get(key) ?? []),
+      m,
+    ])
   }
 
-  return [...byProvider.keys()].sort(compareProviders).map(key => [
-    { type: 'label' as const, label: providerLabel(key) },
+  return [
+    ...byProvider.keys(),
+  ].sort(compareProviders).map(key => [
+    {
+      type: 'label' as const,
+      label: providerLabel(key),
+    },
     ...byProvider.get(key)!
       .toSorted((a, b) => a.name.localeCompare(b.name))
       .map(m => ({
@@ -74,7 +86,9 @@ const items = computed<any[][]>(() => {
         providerLabel: providerLabel(key),
         params: paramsHint(m),
         inactive: !m.is_active,
-        description: m.id === props.lockedId ? 'Current setup' : undefined,
+        description: m.id === props.lockedId
+          ? 'Current setup'
+          : undefined,
         disabled: m.id === props.lockedId,
       })),
   ])
@@ -85,12 +99,16 @@ const modelsById = computed(() => new Map(props.models.map(m => [m.id, m])))
 // The trigger wears the logo of the chosen model, or the logos of the chosen providers when there are several
 const leadingProviders = computed(() => {
   const keys = [...selectedIds.value].map(id => modelsById.value.get(id)?.provider).filter(Boolean) as string[]
-  return [...new Set(keys.map(p => providerMeta(p).key))].slice(0, 3)
+  return [
+    ...new Set(keys.map(p => providerMeta(p).key)),
+  ].slice(0, 3)
 })
 
 function onUpdate(value: unknown) {
   // Clearing a single select reports undefined; the callers' forms use null for "none"
-  model.value = (props.clearable && (value === undefined || value === null) && !props.multiple ? null : value) as typeof model.value
+  model.value = (props.clearable && (value === undefined || value === null) && !props.multiple
+    ? null
+    : value) as typeof model.value
 }
 </script>
 

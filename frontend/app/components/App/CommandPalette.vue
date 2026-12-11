@@ -40,7 +40,12 @@ const { canEdit } = useCurrentWorkspace()
 const open = ref(false)
 watch(open, (isOpen) => {
   if (isOpen) {
-    for (const refresh of [refreshExperiments, refreshBatches, refreshDatasets, refreshPrompts])
+    for (const refresh of [
+      refreshExperiments,
+      refreshBatches,
+      refreshDatasets,
+      refreshPrompts,
+    ])
       refresh({ dedupe: 'defer' })
   }
 })
@@ -71,16 +76,66 @@ const groups = computed<CommandPaletteGroup[]>(() => {
     id: 'navigation',
     label: 'Navigation',
     items: [
-      { label: 'Dashboard', icon: 'i-ph-squares-four-bold', kbds: ['G', 'H'], onSelect: () => navigate('/') },
-      { label: 'Studies', icon: 'i-ph-notebook-bold', kbds: ['G', 'Y'], onSelect: () => navigate('/studies') },
-      { label: 'Experiments', icon: 'i-ph-flask-bold', kbds: ['G', 'E'], onSelect: () => navigate('/experiments') },
-      { label: 'Batches', icon: 'i-ph-arrows-split-bold', kbds: ['G', 'B'], onSelect: () => navigate('/batches') },
-      { label: 'Analyses', icon: 'i-ph-chart-bar-bold', kbds: ['G', 'N'], onSelect: () => navigate('/analyses') },
-      { label: 'Datasets', icon: 'i-ph-database-bold', kbds: ['G', 'D'], onSelect: () => navigate('/datasets') },
-      { label: 'Prompts', icon: 'i-ph-chat-text-bold', kbds: ['G', 'P'], onSelect: () => navigate('/prompts') },
-      { label: 'Models', icon: 'i-ph-cpu-bold', kbds: ['G', 'M'], onSelect: () => navigate('/models') },
-      { label: 'Agents', icon: 'i-ph-ghost-bold', kbds: ['G', 'A'], onSelect: () => navigate('/agents') },
-      { label: 'Settings', icon: 'i-ph-gear-bold', kbds: ['G', 'S'], onSelect: () => navigate('/settings') },
+      {
+        label: 'Dashboard',
+        icon: 'i-ph-squares-four-bold',
+        kbds: ['G', 'H'],
+        onSelect: () => navigate('/'),
+      },
+      {
+        label: 'Studies',
+        icon: 'i-ph-notebook-bold',
+        kbds: ['G', 'Y'],
+        onSelect: () => navigate('/studies'),
+      },
+      {
+        label: 'Experiments',
+        icon: 'i-ph-flask-bold',
+        kbds: ['G', 'E'],
+        onSelect: () => navigate('/experiments'),
+      },
+      {
+        label: 'Batches',
+        icon: 'i-ph-arrows-split-bold',
+        kbds: ['G', 'B'],
+        onSelect: () => navigate('/batches'),
+      },
+      {
+        label: 'Analyses',
+        icon: 'i-ph-chart-bar-bold',
+        kbds: ['G', 'N'],
+        onSelect: () => navigate('/analyses'),
+      },
+      {
+        label: 'Datasets',
+        icon: 'i-ph-database-bold',
+        kbds: ['G', 'D'],
+        onSelect: () => navigate('/datasets'),
+      },
+      {
+        label: 'Prompts',
+        icon: 'i-ph-chat-text-bold',
+        kbds: ['G', 'P'],
+        onSelect: () => navigate('/prompts'),
+      },
+      {
+        label: 'Models',
+        icon: 'i-ph-cpu-bold',
+        kbds: ['G', 'M'],
+        onSelect: () => navigate('/models'),
+      },
+      {
+        label: 'Agents',
+        icon: 'i-ph-ghost-bold',
+        kbds: ['G', 'A'],
+        onSelect: () => navigate('/agents'),
+      },
+      {
+        label: 'Settings',
+        icon: 'i-ph-gear-bold',
+        kbds: ['G', 'S'],
+        onSelect: () => navigate('/settings'),
+      },
     ],
   })
 
@@ -90,13 +145,48 @@ const groups = computed<CommandPaletteGroup[]>(() => {
       id: 'actions',
       label: 'Actions',
       items: [
-        { label: 'New experiment', icon: 'i-ph-plus-bold', suffix: 'Run agents over a dataset', onSelect: () => navigate('/experiments/new') },
-        { label: 'New study', icon: 'i-ph-plus-bold', suffix: 'Gather experiments around a question, with notes', onSelect: () => navigate('/studies?new=1') },
-        { label: 'New analysis', icon: 'i-ph-plus-bold', suffix: 'Compare executions to a ground truth', onSelect: () => navigate('/analyses/new') },
-        { label: 'New dataset', icon: 'i-ph-plus-bold', suffix: 'Upload a CSV or JSON file', onSelect: () => navigate('/datasets?new=1') },
-        { label: 'New prompt', icon: 'i-ph-plus-bold', suffix: 'Write a prompt and its first version', onSelect: () => navigate('/prompts?new=1') },
-        { label: 'New agent', icon: 'i-ph-plus-bold', suffix: 'Pair a prompt version with a model', onSelect: () => navigate('/agents?new=1') },
-        { label: 'New model', icon: 'i-ph-plus-bold', suffix: 'Register a provider’s model', onSelect: () => navigate('/models?new=1') },
+        {
+          label: 'New experiment',
+          icon: 'i-ph-plus-bold',
+          suffix: 'Run agents over a dataset',
+          onSelect: () => navigate('/experiments/new'),
+        },
+        {
+          label: 'New study',
+          icon: 'i-ph-plus-bold',
+          suffix: 'Gather experiments around a question, with notes',
+          onSelect: () => navigate('/studies?new=1'),
+        },
+        {
+          label: 'New analysis',
+          icon: 'i-ph-plus-bold',
+          suffix: 'Compare executions to a ground truth',
+          onSelect: () => navigate('/analyses/new'),
+        },
+        {
+          label: 'New dataset',
+          icon: 'i-ph-plus-bold',
+          suffix: 'Upload a CSV or JSON file',
+          onSelect: () => navigate('/datasets?new=1'),
+        },
+        {
+          label: 'New prompt',
+          icon: 'i-ph-plus-bold',
+          suffix: 'Write a prompt and its first version',
+          onSelect: () => navigate('/prompts?new=1'),
+        },
+        {
+          label: 'New agent',
+          icon: 'i-ph-plus-bold',
+          suffix: 'Pair a prompt version with a model',
+          onSelect: () => navigate('/agents?new=1'),
+        },
+        {
+          label: 'New model',
+          icon: 'i-ph-plus-bold',
+          suffix: 'Register a provider’s model',
+          onSelect: () => navigate('/models?new=1'),
+        },
       ],
     })
   }

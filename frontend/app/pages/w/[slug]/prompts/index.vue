@@ -87,11 +87,15 @@ async function handleCreatePrompt() {
       await navigateTo(`/prompts/${(result.data as { id: number }).id}?new=1`)
     }
     else {
-      showCreateError('Prompt', typeof result.error === 'string' ? result.error : undefined)
+      showCreateError('Prompt', typeof result.error === 'string'
+        ? result.error
+        : undefined)
     }
   }
   catch (error) {
-    showCreateError('Prompt', error instanceof Error ? error.message : undefined)
+    showCreateError('Prompt', error instanceof Error
+      ? error.message
+      : undefined)
   }
   finally {
     isCreating.value = false

@@ -51,13 +51,18 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     }
   }
 
-  if (to.path === '/login')
-    return user.value ? navigateTo(safeNextPath(to.query.next)) : undefined
+  if (to.path === '/login') {
+    return user.value
+      ? navigateTo(safeNextPath(to.query.next))
+      : undefined
+  }
 
   if (!user.value) {
     return navigateTo({
       path: '/login',
-      query: to.fullPath === '/' ? {} : { next: to.fullPath },
+      query: to.fullPath === '/'
+        ? {}
+        : { next: to.fullPath },
     })
   }
 
@@ -88,7 +93,9 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
         color: 'warning',
         icon: 'i-ph-lock-bold',
       })
-      return navigateTo(from.path !== to.path && workspaceOfPath(from.path) === slug ? from.fullPath : inWorkspace(slug, '/'))
+      return navigateTo(from.path !== to.path && workspaceOfPath(from.path) === slug
+        ? from.fullPath
+        : inWorkspace(slug, '/'))
     }
     return
   }
@@ -98,6 +105,8 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
   const target = defaultSlug(workspaceOfPath(from.path))
   if (!target)
     return navigateTo('/w')
-  const rest = to.path === '/' ? to.fullPath.slice(1) : to.fullPath
+  const rest = to.path === '/'
+    ? to.fullPath.slice(1)
+    : to.fullPath
   return navigateTo(`/w/${target}${rest}`)
 })

@@ -93,5 +93,12 @@ export function useSafeTriangle(active: Ref<string | undefined>) {
 
   onScopeDispose(cancel)
 
-  return { containerEl, listEl, select, onEnter, onMove, onLeave: cancel }
+  return {
+    containerEl,
+    listEl,
+    select,
+    onEnter,
+    onMove,
+    onLeave: cancel,
+  }
 }

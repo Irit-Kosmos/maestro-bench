@@ -24,13 +24,32 @@ const GRADE = {
   type: 'object',
   properties: {
     score: { type: 'integer', description: 'From 0 to 5' },
-    level: { type: 'string', enum: ['A1', 'B2'] },
-    reasons: { type: 'array', items: { type: 'string' } },
+    level: {
+      type: 'string',
+      enum: ['A1', 'B2'],
+    },
+    reasons: {
+      type: 'array',
+      items: { type: 'string' },
+    },
     errors: {
       type: 'array',
-      items: { type: 'object', properties: { word: { type: 'string' }, fix: { type: 'string' } }, required: ['word'] },
+      items: {
+        type: 'object',
+        properties: {
+          word: { type: 'string' },
+          fix: { type: 'string' },
+        },
+        required: ['word'],
+      },
     },
-    details: { type: 'object', properties: { grammar: { type: 'number' } }, required: ['grammar'] },
+    details: {
+      type: 'object',
+      properties: {
+        grammar: { type: 'number' },
+      },
+      required: ['grammar'],
+    },
   },
   required: ['score', 'level', 'errors'],
 }
@@ -55,23 +74,60 @@ describe('schemaToFields and fieldsToSchema', () => {
   it('read a strict schema back as the plain one: a field that takes null is optional', () => {
     const strict = {
       type: 'object',
-      properties: { score: { type: 'integer' }, level: { type: ['string', 'null'], enum: ['A1', null] } },
+      properties: {
+        score: { type: 'integer' },
+        level: {
+          type: ['string', 'null'],
+          enum: ['A1', null],
+        },
+      },
       required: ['score', 'level'],
       additionalProperties: false,
     }
 
     expect(fieldsToSchema(schemaToFields(strict)!)).toEqual({
       type: 'object',
-      properties: { score: { type: 'integer' }, level: { type: 'string', enum: ['A1'] } },
+      properties: {
+        score: { type: 'integer' },
+        level: {
+          type: 'string',
+          enum: ['A1'],
+        },
+      },
       required: ['score'],
     })
   })
 
   it.each([
-    [{ type: 'object', properties: { score: { type: 'integer', minimum: 0 } } }],
-    [{ type: 'object', properties: { any: { anyOf: [{ type: 'string' }] } } }],
-    [{ type: 'object', additionalProperties: { type: 'string' } }],
-    [{ type: 'array' }],
+    [
+      {
+        type: 'object',
+        properties: {
+          score: { type: 'integer', minimum: 0 },
+        },
+      },
+    ],
+    [
+      {
+        type: 'object',
+        properties: {
+          any: {
+            anyOf: [
+              { type: 'string' },
+            ],
+          },
+        },
+      },
+    ],
+    [
+      {
+        type: 'object',
+        additionalProperties: { type: 'string' },
+      },
+    ],
+    [
+      { type: 'array' },
+    ],
   ])('leave to JSON what fields cannot show: %j', (schema) => {
     expect(schemaToFields(schema)).toBeNull()
   })
@@ -83,7 +139,13 @@ describe('schemaToFields and fieldsToSchema', () => {
       newSchemaField(1, { name: 'lost' }),
     ]
 
-    expect(fieldsToSchema(fields)).toEqual({ type: 'object', properties: { score: { type: 'integer' } }, required: ['score'] })
+    expect(fieldsToSchema(fields)).toEqual({
+      type: 'object',
+      properties: {
+        score: { type: 'integer' },
+      },
+      required: ['score'],
+    })
   })
 })
 
@@ -95,11 +157,20 @@ describe('exampleToFields', () => {
       ok: true,
       comment: null,
       tags: ['a'],
-      errors: [{ word: 'x' }, { word: 'y', fix: 'z' }],
+      errors: [
+        { word: 'x' },
+        { word: 'y', fix: 'z' },
+      ],
       details: { grammar: 3 },
     }))
 
-    expect(fields?.map(f => [f.depth, f.name, f.type, f.items, f.optional])).toEqual([
+    expect(fields?.map(f => [
+      f.depth,
+      f.name,
+      f.type,
+      f.items,
+      f.optional,
+    ])).toEqual([
       [0, 'score', 'integer', 'string', false],
       [0, 'ratio', 'number', 'string', false],
       [0, 'ok', 'boolean', 'string', false],
@@ -108,8 +179,20 @@ describe('exampleToFields', () => {
       [0, 'errors', 'array', 'object', false],
       [1, 'word', 'string', 'string', false],
       [1, 'fix', 'string', 'string', false],
-      [0, 'details', 'object', 'string', false],
-      [1, 'grammar', 'integer', 'string', false],
+      [
+        0,
+        'details',
+        'object',
+        'string',
+        false,
+      ],
+      [
+        1,
+        'grammar',
+        'integer',
+        'string',
+        false,
+      ],
     ])
   })
 
@@ -127,7 +210,12 @@ describe('schemaFieldErrors', () => {
       newSchemaField(0, { name: 'score' }),
     ]
 
-    expect(schemaFieldErrors(fields).map(e => e.name)).toEqual([undefined, undefined, undefined, 'Already a field here'])
+    expect(schemaFieldErrors(fields).map(e => e.name)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      'Already a field here',
+    ])
   })
 
   it('wants values for an enum and no dot in a name', () => {
@@ -159,7 +247,10 @@ describe('outputSchemaIssue', () => {
     ['[]', 'The schema must be a JSON object'],
     ['{"type": "array"}', 'The schema must describe an object ("type": "object")'],
     ['{"type": "object", "properties": {}}', 'Describe the answer: add a field'],
-    [JSON.stringify(GRADE), null],
+    [
+      JSON.stringify(GRADE),
+      null,
+    ],
   ])('%s', (text, issue) => {
     expect(outputSchemaIssue(text)).toBe(issue)
   })

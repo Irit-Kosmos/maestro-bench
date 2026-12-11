@@ -56,7 +56,9 @@ export function isEditableCell(value: unknown): boolean {
 function coerceCellValue(text: string, reference: unknown): unknown {
   if (typeof reference === 'number') {
     const parsed = Number(text)
-    return text.trim() !== '' && Number.isFinite(parsed) ? parsed : text
+    return text.trim() !== '' && Number.isFinite(parsed)
+      ? parsed
+      : text
   }
   if (typeof reference === 'boolean') {
     if (text === 'true')
@@ -146,7 +148,12 @@ export function useDatasetEditor(datasetId: Ref<number>) {
   }
 
   function buildRow(original: CellValues): EditorRow {
-    return { key: nextKey++, values: { ...original }, original, haystack: null }
+    return {
+      key: nextKey++,
+      values: { ...original },
+      original,
+      haystack: null,
+    }
   }
 
   function applyBaseline(source: CellValues[]) {
@@ -231,7 +238,12 @@ export function useDatasetEditor(datasetId: Ref<number>) {
     const values: CellValues = {}
     for (const header of headers.value)
       values[header] = ''
-    const row: EditorRow = { key: nextKey++, values, original: null, haystack: null }
+    const row: EditorRow = {
+      key: nextKey++,
+      values,
+      original: null,
+      haystack: null,
+    }
     rows.value = [...rows.value, row]
     addedRowCount.value++
     version.value++
@@ -289,7 +301,10 @@ export function useDatasetEditor(datasetId: Ref<number>) {
     try {
       const response = await $api<{ revision: string, total_rows: number }>(`/datasets/${datasetId.value}/rows`, {
         method: 'PUT',
-        body: { rows: rows.value.map(row => row.values), revision: revision.value },
+        body: {
+          rows: rows.value.map(row => row.values),
+          revision: revision.value,
+        },
       })
       revision.value = response.revision
 

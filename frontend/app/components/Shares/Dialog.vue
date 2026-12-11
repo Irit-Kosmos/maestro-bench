@@ -58,7 +58,9 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 const confirming = ref<'stop' | 'renew' | null>(null)
 
-const link = computed(() => share.value ? linkOf(share.value) : '')
+const link = computed(() => share.value
+  ? linkOf(share.value)
+  : '')
 
 async function load() {
   loading.value = true

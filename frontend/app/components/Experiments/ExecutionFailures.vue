@@ -70,7 +70,9 @@ function toggle(set: Set<number>, i: number) {
 }
 
 function shownRows(group: FailureGroup, i: number) {
-  return allRows.value.has(i) ? group.rows : group.rows.slice(0, ROWS_SHOWN)
+  return allRows.value.has(i)
+    ? group.rows
+    : group.rows.slice(0, ROWS_SHOWN)
 }
 
 // One panel for the execution; it steps through the rows of the group it was opened on

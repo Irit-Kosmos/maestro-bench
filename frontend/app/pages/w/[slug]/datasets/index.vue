@@ -116,11 +116,15 @@ async function handleCreateDataset(formData: CreateDatasetForm) {
       await refresh()
     }
     else {
-      showCreateError('Dataset', typeof result.error === 'string' ? result.error : undefined)
+      showCreateError('Dataset', typeof result.error === 'string'
+        ? result.error
+        : undefined)
     }
   }
   catch (error) {
-    showCreateError('Dataset', error instanceof Error ? error.message : undefined)
+    showCreateError('Dataset', error instanceof Error
+      ? error.message
+      : undefined)
   }
   finally {
     isSubmitting.value = false
@@ -155,7 +159,9 @@ async function handleDeleteDataset() {
       await refresh()
     }
     else {
-      showDeleteError('Dataset', typeof result.error === 'string' ? result.error : undefined)
+      showDeleteError('Dataset', typeof result.error === 'string'
+        ? result.error
+        : undefined)
     }
   }
   finally {

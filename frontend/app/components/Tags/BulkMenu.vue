@@ -42,7 +42,9 @@ const { fail } = useStandardToast()
 const coverage = computed(() => tagCoverage(props.rows))
 function ids(everyRow: boolean) {
   return [...coverage.value]
-    .filter(([, count]) => everyRow ? count === props.rows.length : count < props.rows.length)
+    .filter(([, count]) => everyRow
+      ? count === props.rows.length
+      : count < props.rows.length)
     .map(([id]) => id)
 }
 const onEvery = computed(() => ids(true))
@@ -59,7 +61,13 @@ async function apply(change: { add?: number[], remove?: number[] }) {
 }
 
 function toggle(tag: Tag) {
-  return apply(onEvery.value.includes(tag.id) ? { remove: [tag.id] } : { add: [tag.id] })
+  return apply(onEvery.value.includes(tag.id)
+    ? {
+        remove: [tag.id],
+      }
+    : {
+        add: [tag.id],
+      })
 }
 
 const CONTENT = { align: 'start', sideOffset: 6, collisionPadding: 16 } as const

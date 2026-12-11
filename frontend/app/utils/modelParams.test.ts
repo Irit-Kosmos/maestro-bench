@@ -26,8 +26,16 @@ describe('parseParamText', () => {
     ['integer', ' 4096 ', 4096],
     ['number', '0.5', 0.5],
     ['boolean', 'false', false],
-    ['json', '{"type": "adaptive"}', { type: 'adaptive' }],
-    ['json', '["\\n\\n", "END"]', ['\n\n', 'END']],
+    [
+      'json',
+      '{"type": "adaptive"}',
+      { type: 'adaptive' },
+    ],
+    [
+      'json',
+      '["\\n\\n", "END"]',
+      ['\n\n', 'END'],
+    ],
   ] as const)('reads a %s', (type, text, value) => {
     expect(parseParamText(type, text)).toEqual({ ok: true, value })
   })
@@ -46,18 +54,48 @@ describe('parseParamText', () => {
 
 describe('inferParamValue', () => {
   it('reads JSON, else keeps the text', () => {
-    expect([' 4096', 'true', '{"effort":"low"}', 'high', '"quoted"'].map(inferParamValue))
-      .toEqual([4096, true, { effort: 'low' }, 'high', 'quoted'])
+    expect([
+      ' 4096',
+      'true',
+      '{"effort":"low"}',
+      'high',
+      '"quoted"',
+    ].map(inferParamValue))
+      .toEqual([
+        4096,
+        true,
+        { effort: 'low' },
+        'high',
+        'quoted',
+      ])
   })
 
   it('gives each value its own type', () => {
-    expect([1, 1.5, true, 'x', { a: 1 }, null].map(paramTypeOf))
-      .toEqual(['integer', 'number', 'boolean', 'string', 'json', 'json'])
+    expect([
+      1,
+      1.5,
+      true,
+      'x',
+      { a: 1 },
+      null,
+    ].map(paramTypeOf))
+      .toEqual([
+        'integer',
+        'number',
+        'boolean',
+        'string',
+        'json',
+        'json',
+      ])
   })
 
   it('tells true from 1', () => {
     expect(sameParamValue(1, true)).toBe(false)
-    expect(sameParamValue({ a: [1] }, { a: [1] })).toBe(true)
+    expect(sameParamValue({
+      a: [1],
+    }, {
+      a: [1],
+    })).toBe(true)
   })
 })
 
@@ -65,7 +103,11 @@ describe('drafts', () => {
   it('turn back into the parameters they come from', () => {
     const params = [
       { name: 'reasoning_effort', type: 'string' as const, value: 'high' },
-      { name: 'thinking', type: 'json' as const, value: { type: 'adaptive' } },
+      {
+        name: 'thinking',
+        type: 'json' as const,
+        value: { type: 'adaptive' },
+      },
       { name: 'logprobs', type: 'boolean' as const, value: true },
     ]
     expect(draftParams(paramDrafts(params))).toEqual(params)
@@ -90,9 +132,14 @@ describe('drafts', () => {
   })
 
   it('drop a row left empty', () => {
-    const drafts = [newParamDraft({ name: 'seed', type: 'integer', text: '7' }), newParamDraft()]
+    const drafts = [
+      newParamDraft({ name: 'seed', type: 'integer', text: '7' }),
+      newParamDraft(),
+    ]
     expect(paramDraftErrors(drafts)[1]).toEqual({ name: null, value: null })
-    expect(draftParams(drafts)).toEqual([{ name: 'seed', type: 'integer', value: 7 }])
+    expect(draftParams(drafts)).toEqual([
+      { name: 'seed', type: 'integer', value: 7 },
+    ])
   })
 
   it('have keys of their own', () => {
@@ -110,15 +157,30 @@ describe('a step over its model', () => {
     expect(resolveParams(model, [
       { name: 'reasoning_effort', type: 'string', value: 'high' },
       { name: 'top_k', type: 'integer', value: 4 },
-      { name: 'max_tokens', type: 'json', value: null, sent: false },
+      {
+        name: 'max_tokens',
+        type: 'json',
+        value: null,
+        sent: false,
+      },
     ])).toEqual({ reasoning_effort: 'high', top_k: 4 })
   })
 
   it('keeps its values on another model, and leaves out only what that model has', () => {
     const step = [
       { name: 'reasoning_effort', type: 'string' as const, value: 'high' },
-      { name: 'max_tokens', type: 'json' as const, value: null, sent: false },
-      { name: 'seed', type: 'json' as const, value: null, sent: false },
+      {
+        name: 'max_tokens',
+        type: 'json' as const,
+        value: null,
+        sent: false,
+      },
+      {
+        name: 'seed',
+        type: 'json' as const,
+        value: null,
+        sent: false,
+      },
     ]
     expect(stepParamsFor(step, model).map(p => p.name)).toEqual(['reasoning_effort', 'max_tokens'])
   })

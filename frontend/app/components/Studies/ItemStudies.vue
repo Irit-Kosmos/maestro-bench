@@ -45,7 +45,9 @@ function removable(study: Study) {
 
 async function remove(study: Study) {
   try {
-    await assignStudies(props.kind, [props.id], { remove: [study.id] })
+    await assignStudies(props.kind, [props.id], {
+      remove: [study.id],
+    })
     await refreshMemberships()
   }
   catch (error) {

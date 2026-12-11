@@ -43,7 +43,9 @@ function inputsText(inputs: Record<string, unknown> | null | undefined): string 
 function outputText(output: unknown): string {
   if (typeof output === 'string')
     return output
-  return output === null || output === undefined ? '' : JSON.stringify(output, null, 2)
+  return output === null || output === undefined
+    ? ''
+    : JSON.stringify(output, null, 2)
 }
 
 // Chat content is a string, or a list of parts for multimodal models

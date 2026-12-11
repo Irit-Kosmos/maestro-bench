@@ -67,17 +67,32 @@ const head = 'text-xs text-muted truncate'
 
 // Each parameter on its line, for the tooltip of the count
 function paramsTitle(model: Model) {
-  return model.params.length > 0 ? model.params.map(p => formatParam(p.name, p.value)).join('\n') : undefined
+  return model.params.length > 0
+    ? model.params.map(p => formatParam(p.name, p.value)).join('\n')
+    : undefined
 }
 
 function menuItems(model: Model): DropdownMenuItem[][] {
   return [
     [
-      { label: 'Edit', icon: 'i-ph-pencil-simple-bold', onSelect: () => emit('edit', model) },
-      { label: model.is_active ? 'Deactivate' : 'Activate', icon: 'i-ph-power-bold', onSelect: () => emit('toggleStatus', model) },
+      {
+        label: 'Edit',
+        icon: 'i-ph-pencil-simple-bold',
+        onSelect: () => emit('edit', model),
+      },
+      {
+        label: model.is_active ? 'Deactivate' : 'Activate',
+        icon: 'i-ph-power-bold',
+        onSelect: () => emit('toggleStatus', model),
+      },
     ],
     [
-      { label: 'Delete', icon: 'i-ph-trash-bold', color: 'error', onSelect: () => emit('delete', model) },
+      {
+        label: 'Delete',
+        icon: 'i-ph-trash-bold',
+        color: 'error',
+        onSelect: () => emit('delete', model),
+      },
     ],
   ]
 }
@@ -96,11 +111,15 @@ function statusLabel(status: ProviderStatus) {
 function statusIcon(status: ProviderStatus) {
   if (!status.configured)
     return 'i-ph-warning-bold'
-  return status.kind === 'url' ? 'i-ph-hard-drives-bold' : 'i-ph-key-bold'
+  return status.kind === 'url'
+    ? 'i-ph-hard-drives-bold'
+    : 'i-ph-key-bold'
 }
 
 function statusTooltip(status: ProviderStatus) {
-  const what = status.kind === 'url' ? 'URL' : 'Key'
+  const what = status.kind === 'url'
+    ? 'URL'
+    : 'Key'
   return status.configured
     ? `${what} found in ${status.env_var}`
     : status.kind === 'url'
@@ -110,7 +129,9 @@ function statusTooltip(status: ProviderStatus) {
 
 function summary(group: ModelGroup) {
   const inactive = group.models.length - group.activeCount
-  return inactive > 0 ? `${group.activeCount} of ${group.models.length} active` : `${group.models.length}`
+  return inactive > 0
+    ? `${group.activeCount} of ${group.models.length} active`
+    : `${group.models.length}`
 }
 </script>
 

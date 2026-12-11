@@ -34,7 +34,10 @@ export function useTags() {
   const tags = computed(() => data.value ?? [])
 
   async function createTag(name: string, color: TagColor) {
-    const tag = await $api<Tag>('/tags', { method: 'POST', body: { name, color } })
+    const tag = await $api<Tag>('/tags', {
+      method: 'POST',
+      body: { name, color },
+    })
     await refresh()
     return tag
   }
@@ -52,9 +55,25 @@ export function useTags() {
 
   /** Put tags on several items and take tags off them, leaving the rest of their tags be. */
   async function assignTags(kind: 'prompt' | 'analysis' | 'agent' | 'study', itemIds: number[], change: { add?: number[], remove?: number[] }) {
-    await $api('/tags/assign', { method: 'POST', body: { kind, item_ids: itemIds, add: change.add ?? [], remove: change.remove ?? [] } })
+    await $api('/tags/assign', {
+      method: 'POST',
+      body: {
+        kind,
+        item_ids: itemIds,
+        add: change.add ?? [],
+        remove: change.remove ?? [],
+      },
+    })
     await refresh()
   }
 
-  return { tags, pending, refreshTags: refresh, createTag, updateTag, deleteTag, assignTags }
+  return {
+    tags,
+    pending,
+    refreshTags: refresh,
+    createTag,
+    updateTag,
+    deleteTag,
+    assignTags,
+  }
 }

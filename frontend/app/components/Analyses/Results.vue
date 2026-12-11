@@ -38,7 +38,9 @@ const failedRuns = computed(() => props.result.runs.filter(r => r.status !== 'ok
 
 // A custom label says more than the id; the default one is just "Execution <id>"
 function missingName(run: AnalysisRunResult) {
-  return run.label === `Execution ${run.execution_id}` ? `#${run.execution_id}` : run.label
+  return run.label === `Execution ${run.execution_id}`
+    ? `#${run.execution_id}`
+    : run.label
 }
 const confidencePct = computed(() => Math.round(props.config.confidence * 100))
 
@@ -79,7 +81,10 @@ function navigate(delta: number) {
 // Default labels read "Experiment · model"; the model id goes on the secondary line
 function splitLabel(label: string) {
   const [name = label, ...rest] = label.split(' · ')
-  return { name, detail: rest.join(' · ') }
+  return {
+    name,
+    detail: rest.join(' · '),
+  }
 }
 
 // Only shown below 100%: at full coverage "250/250" says it all
@@ -126,17 +131,35 @@ function excludedRowsByReason(run: AnalysisRunResult) {
 }
 
 function exportCsv() {
-  const header = ['run', 'execution_id', 'agent', 'n_valid', 'n_total']
+  const header = [
+    'run',
+    'execution_id',
+    'agent',
+    'n_valid',
+    'n_total',
+  ]
   for (const m of props.result.metrics)
     header.push(m.key, `${m.key}_ci_low`, `${m.key}_ci_high`)
 
   const escape = (v: unknown) => {
-    const s = v === null || v === undefined ? '' : String(v)
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+    const s = v === null || v === undefined
+      ? ''
+      : String(v)
+    return /[",\n]/.test(s)
+      ? `"${s.replace(/"/g, '""')}"`
+      : s
   }
-  const lines = [header.join(',')]
+  const lines = [
+    header.join(','),
+  ]
   for (const run of okRuns.value) {
-    const cells: unknown[] = [run.label, run.execution_id, run.agent_name, run.n_valid, run.n_total]
+    const cells: unknown[] = [
+      run.label,
+      run.execution_id,
+      run.agent_name,
+      run.n_valid,
+      run.n_total,
+    ]
     for (const m of props.result.metrics) {
       const v = run.metrics[m.key]
       cells.push(v?.value, v?.ci_low, v?.ci_high)

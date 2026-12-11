@@ -52,9 +52,14 @@ function compareValues(a: string | number, b: string | number) {
 
 /** The items in the order the spec reads them. Items that read equal keep their place, and the ones without a value stay last. */
 export function sortItems<T>(items: readonly T[], spec: SortSpec<T>, direction: SortDirection): T[] {
-  const sign = direction === 'asc' ? 1 : -1
+  const sign = direction === 'asc'
+    ? 1
+    : -1
   // Read once per item, not once per comparison
-  const keyed = items.map(item => ({ item, value: spec.value(item) }))
+  const keyed = items.map(item => ({
+    item,
+    value: spec.value(item),
+  }))
   return keyed.toSorted((a, b) => {
     const missingA = isMissing(a.value)
     const missingB = isMissing(b.value)
@@ -71,14 +76,21 @@ export function activeSortSpec<T>(specs: readonly SortSpec<T>[], state: SortStat
 
 /** The state that picking an entry gives. Picking the one in use again keeps its direction. */
 export function pickSort<T>(spec: SortSpec<T>, current: SortState | null | undefined): SortState {
-  return { key: spec.key, direction: current?.key === spec.key ? current.direction : spec.defaultDirection ?? 'asc' }
+  return {
+    key: spec.key,
+    direction: current?.key === spec.key
+      ? current.direction
+      : spec.defaultDirection ?? 'asc',
+  }
 }
 
 const SEPARATOR = ':'
 
 /** A sort as one word, to keep it in local storage. */
 export function encodeSort(state: SortState | null): string {
-  return state ? `${state.key}${SEPARATOR}${state.direction}` : 'none'
+  return state
+    ? `${state.key}${SEPARATOR}${state.direction}`
+    : 'none'
 }
 
 /** Reads what `encodeSort` wrote; anything else is no sort. */
@@ -87,5 +99,10 @@ export function decodeSort(stored: string | null | undefined): SortState | null 
   if (!stored || at < 1)
     return null
   const direction = stored.slice(at + 1)
-  return direction === 'asc' || direction === 'desc' ? { key: stored.slice(0, at), direction } : null
+  return direction === 'asc' || direction === 'desc'
+    ? {
+        key: stored.slice(0, at),
+        direction,
+      }
+    : null
 }

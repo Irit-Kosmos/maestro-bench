@@ -26,7 +26,9 @@ export function parseVariables(variablesString: string): string[] {
     return []
   try {
     const parsed = JSON.parse(variablesString)
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed)
+      ? parsed
+      : []
   }
   catch (error) {
     console.warn('Failed to parse variables:', error)
@@ -71,7 +73,9 @@ export function stringifyVariables(variablesArray: string[]): string {
 
 // Format an analysis metric value (3 decimals, "—" when undefined)
 export function formatMetric(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : value.toFixed(3)
+  return value === null || value === undefined
+    ? '—'
+    : value.toFixed(3)
 }
 
 // Metrics where the best value is the one closest to zero, whatever its sign
@@ -81,7 +85,9 @@ const CLOSEST_TO_ZERO_METRICS = new Set(['bias'])
 export function metricRankScore(metric: { key: string, lower_is_better: boolean }, value: number): number {
   if (CLOSEST_TO_ZERO_METRICS.has(metric.key))
     return Math.abs(value)
-  return metric.lower_is_better ? value : -value
+  return metric.lower_is_better
+    ? value
+    : -value
 }
 
 // Below this many rows, metrics are too noisy to compare: flag the run instead of hiding it
@@ -93,14 +99,18 @@ export function isSmallSample(rows: number | null | undefined): boolean {
 
 // "1 row", "2,273 rows"
 export function formatRows(rows: number): string {
-  return `${rows.toLocaleString('en-US')} ${rows === 1 ? 'row' : 'rows'}`
+  return `${rows.toLocaleString('en-US')} ${rows === 1
+    ? 'row'
+    : 'rows'}`
 }
 
 // The API serializes moments in UTC with an offset ("2026-10-01T13:58:48.414969Z"). A string
 // without one, which `new Date()` would read as local time, is taken as UTC.
 export function parseApiDate(dateString: string): Date {
   const hasTimeZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(dateString)
-  return new Date(hasTimeZone ? dateString : `${dateString.replace(' ', 'T')}Z`)
+  return new Date(hasTimeZone
+    ? dateString
+    : `${dateString.replace(' ', 'T')}Z`)
 }
 
 // "$0.42", "$12.30", "<$0.01" for a run too cheap to show, "—" while unknown
@@ -114,12 +124,16 @@ export function formatCost(usd: number | null | undefined): string {
 
 // "$0.0123": the exact cost, for the tooltip next to a rounded `formatCost`
 export function formatCostPrecise(usd: number | null | undefined): string | undefined {
-  return usd === null || usd === undefined ? undefined : `$${usd.toFixed(4)}`
+  return usd === null || usd === undefined
+    ? undefined
+    : `$${usd.toFixed(4)}`
 }
 
 // "12,345": the exact count, for the tooltip next to a compact `formatTokens`
 export function formatCount(count: number | null | undefined): string | undefined {
-  return count === null || count === undefined ? undefined : count.toLocaleString('en-US')
+  return count === null || count === undefined
+    ? undefined
+    : count.toLocaleString('en-US')
 }
 
 // "842", "12.4k", "3.1M"
@@ -140,7 +154,9 @@ export function formatBytes(bytes: number | null | undefined): string {
     value /= 1000
     unit++
   }
-  return `${unit === 0 ? value : value.toLocaleString('en-US', { maximumFractionDigits: 1 })} ${units[unit]}`
+  return `${unit === 0
+    ? value
+    : value.toLocaleString('en-US', { maximumFractionDigits: 1 })} ${units[unit]}`
 }
 
 // "42s", "2m 14s", "1h 05m": a run's length at a glance, never fractions of a second

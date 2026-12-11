@@ -74,5 +74,10 @@ export function useBatches() {
     }
   }
 
-  return { createBatch, cancelBatch, rerunBatch, deleteBatch }
+  return {
+    createBatch,
+    cancelBatch,
+    rerunBatch,
+    deleteBatch,
+  }
 }

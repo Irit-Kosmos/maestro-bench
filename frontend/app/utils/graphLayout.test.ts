@@ -29,7 +29,12 @@ describe('graphRows', () => {
       { source: 'b', target: 'c' },
       { source: 'a', target: 'c' },
     ])
-    expect([...rows]).toEqual([['a', 0], ['b', 1], ['c', 2], ['d', 0]])
+    expect([...rows]).toEqual([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+      ['d', 0],
+    ])
   })
 
   it('ignores edges to unknown nodes, loops and duplicates', () => {
@@ -49,7 +54,9 @@ describe('graphRows', () => {
       { source: 'c', target: 'a' },
     ])
     expect(rows.size).toBe(3)
-    expect([...rows.values()].every(r => r >= 0 && r < 3)).toBe(true)
+    expect([
+      ...rows.values(),
+    ].every(r => r >= 0 && r < 3)).toBe(true)
   })
 })
 
@@ -84,7 +91,9 @@ describe('layoutGraph', () => {
   })
 
   it('centres a short node on the row of a tall one', () => {
-    const at = layoutGraph(['a', 'b'], [], id => id === 'a' ? { width: 200, height: 200 } : { width: 200, height: 100 })
+    const at = layoutGraph(['a', 'b'], [], id => id === 'a'
+      ? { width: 200, height: 200 }
+      : { width: 200, height: 100 })
     expect(at.get('a')!.y).toBe(0)
     expect(at.get('b')!.y).toBe(50)
   })

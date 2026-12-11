@@ -25,7 +25,15 @@ describe('safeNextPath', () => {
     expect(safeNextPath('/experiments/3?tab=runs')).toBe('/experiments/3?tab=runs')
   })
 
-  it.each(['https://evil.example', '//evil.example', '/\\evil.example', 'evil', '', undefined, 3])(
+  it.each([
+    'https://evil.example',
+    '//evil.example',
+    '/\\evil.example',
+    'evil',
+    '',
+    undefined,
+    3,
+  ])(
     'falls back to the dashboard for %s',
     (value) => {
       expect(safeNextPath(value)).toBe('/')

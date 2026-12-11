@@ -92,8 +92,15 @@ export function useAgentPipeline(options: {
     for (const [key, config] of Object.entries(configurations.value)) {
       const { agentId, instance } = splitStep(key)
       const agent = catalog.value.get(agentId)
-      if (agent && config)
-        found.push({ key, agent, label: stepLabel(agent.name, instance), instance, config })
+      if (agent && config) {
+        found.push({
+          key,
+          agent,
+          label: stepLabel(agent.name, instance),
+          instance,
+          config,
+        })
+      }
     }
     found.sort((a, b) =>
       (a.config.execution_order ?? Number.POSITIVE_INFINITY) - (b.config.execution_order ?? Number.POSITIVE_INFINITY)
@@ -125,7 +132,12 @@ export function useAgentPipeline(options: {
 
   // What the step's mappings are for: its prompt's variables and those of its prompt variations
   function mappableOf(key: string): string[] {
-    return [...new Set([...variablesOf(key), ...(extraVariables.value[key] ?? [])])]
+    return [
+      ...new Set([
+        ...variablesOf(key),
+        ...(extraVariables.value[key] ?? []),
+      ]),
+    ]
   }
 
   // Steps that run before this one and are enabled: the only valid "previous agent output" sources
@@ -184,7 +196,9 @@ export function useAgentPipeline(options: {
     const headers = datasetHeaders.value
     if (!config || headers.length === 0 || isAggregator(key))
       return
-    const mappings = [...(config.input_mappings ?? [])]
+    const mappings = [
+      ...(config.input_mappings ?? []),
+    ]
     let changed = false
     for (const variable of mappableOf(key)) {
       if (mappings.some(m => m.variable === variable))
@@ -218,7 +232,9 @@ export function useAgentPipeline(options: {
     const instance = nextInstance(agent.id, Object.keys(configurations.value))
     const key = stepKey(agent.id, instance)
     const first = items.value.find(item => item.agent.id === agent.id)
-    const config = first ? JSON.parse(JSON.stringify(first.config)) as AgentConfiguration : defaultAgentConfig(agent)
+    const config = first
+      ? JSON.parse(JSON.stringify(first.config)) as AgentConfiguration
+      : defaultAgentConfig(agent)
     configurations.value[key] = { ...config, is_active: true, execution_order: items.value.length + 1 }
     autoMap(key)
     return key
@@ -266,7 +282,10 @@ export function useAgentPipeline(options: {
     const config = configurations.value[key]
     if (!agent || !config)
       return
-    configurations.value[key] = { ...defaultAgentConfig(agent), execution_order: config.execution_order }
+    configurations.value[key] = {
+      ...defaultAgentConfig(agent),
+      execution_order: config.execution_order,
+    }
     autoMap(key)
   }
 
@@ -302,7 +321,13 @@ export function useAgentPipeline(options: {
       const errors = formulaErrorsOf(config.formulas)?.errors.filter(Boolean).length ?? 0
       return [
         ...aggregatorIssues(config),
-        ...(errors > 0 ? [errors === 1 ? 'Fix a formula' : `Fix ${errors} formulas`] : []),
+        ...(errors > 0
+          ? [
+              errors === 1
+                ? 'Fix a formula'
+                : `Fix ${errors} formulas`,
+            ]
+          : []),
       ]
     }
     const issues: string[] = []
@@ -312,8 +337,11 @@ export function useAgentPipeline(options: {
       issues.push('Choose a model')
     const mapped = new Set((config.input_mappings ?? []).filter(isMappingComplete).map(m => m.variable))
     const unmapped = variablesOf(key).filter(v => !mapped.has(v))
-    if (unmapped.length > 0)
-      issues.push(unmapped.length === 1 ? `Map variable ${unmapped[0]}` : `Map ${unmapped.length} variables`)
+    if (unmapped.length > 0) {
+      issues.push(unmapped.length === 1
+        ? `Map variable ${unmapped[0]}`
+        : `Map ${unmapped.length} variables`)
+    }
     if (stepParamsInvalid(key))
       issues.push('Fix a model parameter')
     return issues

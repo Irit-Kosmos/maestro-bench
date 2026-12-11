@@ -33,5 +33,7 @@ export function useWorkspace() {
  */
 export function workspaceStorageKey(key: string): string {
   const slug = workspaceOfPath(useRoute().path)
-  return slug ? key.replace(/^maestro:/, `maestro:${slug}:`) : key
+  return slug
+    ? key.replace(/^maestro:/, `maestro:${slug}:`)
+    : key
 }

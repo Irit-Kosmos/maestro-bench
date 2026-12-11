@@ -72,13 +72,22 @@ export function splitPlaceholders(text: string, declared: readonly string[]): Pl
   const segments: PlaceholderSegment[] = []
   let cursor = 0
   for (const placeholder of findPlaceholders(text, declared)) {
-    if (placeholder.start > cursor)
-      segments.push({ text: text.slice(cursor, placeholder.start) })
-    segments.push({ text: text.slice(placeholder.start, placeholder.end), placeholder })
+    if (placeholder.start > cursor) {
+      segments.push({
+        text: text.slice(cursor, placeholder.start),
+      })
+    }
+    segments.push({
+      text: text.slice(placeholder.start, placeholder.end),
+      placeholder,
+    })
     cursor = placeholder.end
   }
-  if (cursor < text.length)
-    segments.push({ text: text.slice(cursor) })
+  if (cursor < text.length) {
+    segments.push({
+      text: text.slice(cursor),
+    })
+  }
   return segments
 }
 

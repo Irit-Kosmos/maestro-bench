@@ -47,7 +47,10 @@ function modeOptions(definition: FilterDefinition): FilterOption[] {
   const count = selectedFor(definition.key).length
   return filterModes(definition)
     .filter(mode => mode !== 'all' || count > 1)
-    .map(mode => ({ value: mode, label: modeLabel(mode, count) }))
+    .map(mode => ({
+      value: mode,
+      label: modeLabel(mode, count),
+    }))
 }
 
 // Two short labels read fine side by side ("Active, Inactive"); past that, a count is clearer

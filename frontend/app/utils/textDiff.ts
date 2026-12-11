@@ -83,7 +83,13 @@ function collapseSpaces(text: string): string {
 }
 
 function plainRow(kind: DiffRow['kind'], text: string): DiffRow {
-  return { kind, parts: [{ text, changed: false }], whitespace: false }
+  return {
+    kind,
+    parts: [
+      { text, changed: false },
+    ],
+    whitespace: false,
+  }
 }
 
 /** Lines changed between two texts: the cheap pass behind the counters, no rows built */
@@ -142,8 +148,14 @@ function buildRows(base: string[], next: string[], withWords: boolean): DiffRow[
 
     // A replacement comes out as removed lines then added lines: pair them up, the rest stands alone
     const following = parts[index + 1]
-    const removedLines = part.removed ? part.value : []
-    const addedLines = part.removed ? (following?.added ? following.value : []) : part.value
+    const removedLines = part.removed
+      ? part.value
+      : []
+    const addedLines = part.removed
+      ? (following?.added
+          ? following.value
+          : [])
+      : part.value
     if (part.removed && following?.added)
       index++
 
@@ -214,7 +226,13 @@ export function diffText(base: string | null | undefined, next: string | null | 
       removed++
   }
   // Nothing changed: no items at all, so "identical" is `added + removed === 0`, not a wall of folded context
-  return { items: added + removed === 0 ? [] : foldContext(rows), added, removed }
+  return {
+    items: added + removed === 0
+      ? []
+      : foldContext(rows),
+    added,
+    removed,
+  }
 }
 
 /** A text as it stands, every line unchanged and none folded: for fields that did not move but can be opened */
@@ -227,7 +245,12 @@ export function diffTags(base: readonly string[], next: readonly string[]): TagD
   const before = new Set(base)
   const after = new Set(next)
   return [
-    ...next.map(name => ({ name, status: before.has(name) ? 'same' as const : 'added' as const })),
+    ...next.map(name => ({
+      name,
+      status: before.has(name)
+        ? 'same' as const
+        : 'added' as const,
+    })),
     ...base.filter(name => !after.has(name)).map(name => ({ name, status: 'removed' as const })),
   ]
 }

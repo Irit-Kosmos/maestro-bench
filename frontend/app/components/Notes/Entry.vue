@@ -88,10 +88,25 @@ async function remove() {
   }
 }
 
-const menu = computed(() => [[
-  ...(props.note.can_edit ? [{ label: 'Edit', icon: 'i-ph-pencil-simple-bold', onSelect: startEditing }] : []),
-  ...(props.note.can_delete ? [{ label: 'Delete', icon: 'i-ph-trash-bold', color: 'error' as const, onSelect: () => { showDelete.value = true } }] : []),
-]].filter(group => group.length))
+const menu = computed(() => [
+  [
+    ...(props.note.can_edit
+      ? [
+          { label: 'Edit', icon: 'i-ph-pencil-simple-bold', onSelect: startEditing },
+        ]
+      : []),
+    ...(props.note.can_delete
+      ? [
+          {
+            label: 'Delete',
+            icon: 'i-ph-trash-bold',
+            color: 'error' as const,
+            onSelect: () => { showDelete.value = true },
+          },
+        ]
+      : []),
+  ],
+].filter(group => group.length))
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {

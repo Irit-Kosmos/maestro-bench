@@ -29,8 +29,14 @@ describe('splitExperimentName', () => {
   })
 
   it('keeps the whole name outside a batch', () => {
-    expect(splitExperimentName('My run', null)).toEqual({ segments: ['My run'], batch: null })
-    expect(splitExperimentName('A · B')).toEqual({ segments: ['A · B'], batch: null })
+    expect(splitExperimentName('My run', null)).toEqual({
+      segments: ['My run'],
+      batch: null,
+    })
+    expect(splitExperimentName('A · B')).toEqual({
+      segments: ['A · B'],
+      batch: null,
+    })
   })
 
   it('keeps the whole name when the batch was renamed', () => {

@@ -78,7 +78,9 @@ export function useAgentFlow(
   const selectedNodeId = ref<string | null>(null)
 
   // All the agents of the workspace
-  const allAgents = computed(() => [...(agents.value ?? [])])
+  const allAgents = computed(() => [
+    ...(agents.value ?? []),
+  ])
 
   // Keys of the steps currently in the flow
   const flowStepKeys = computed(() => nodes.value.map(n => n.data.key))
@@ -395,8 +397,14 @@ export function useAgentFlow(
         next.push(edge)
       }
     }
-    for (const [id, { source, target, variables }] of wanted)
-      next.push(mappingEdge({ id, source, target, fromMapping: true }, variables))
+    for (const [id, { source, target, variables }] of wanted) {
+      next.push(mappingEdge({
+        id,
+        source,
+        target,
+        fromMapping: true,
+      }, variables))
+    }
 
     if (JSON.stringify(next.map(edgeKey)) !== JSON.stringify(edges.value.map(edgeKey)))
       edges.value = next
@@ -440,7 +448,10 @@ export function useAgentFlow(
   function savedLinks(): SavedFlowLayout['links'] {
     return edges.value
       .filter(edge => !edge.fromMapping)
-      .map(edge => ({ source: keyOfNode(edge.source), target: keyOfNode(edge.target) }))
+      .map(edge => ({
+        source: keyOfNode(edge.source),
+        target: keyOfNode(edge.target),
+      }))
   }
 
   // Links of a saved graph that still hold for these steps, or null when the list reordered them.
@@ -484,7 +495,10 @@ export function useAgentFlow(
       return
 
     const ordered = Object.keys(agentConfigurations.value)
-      .map(key => ({ key, agent: allAgents.value.find(a => a.id === agentIdOfStep(key)) }))
+      .map(key => ({
+        key,
+        agent: allAgents.value.find(a => a.id === agentIdOfStep(key)),
+      }))
       .filter((step): step is { key: string, agent: Agent } => !!step.agent)
       .sort((a, b) =>
         (agentConfigurations.value[a.key]?.execution_order ?? Number.POSITIVE_INFINITY)
@@ -495,7 +509,9 @@ export function useAgentFlow(
     ordered.forEach(step => addNode(step.key, step.agent))
 
     const keys = ordered.map(step => step.key)
-    const links = saved ? restoredLinks(keys, saved) : null
+    const links = saved
+      ? restoredLinks(keys, saved)
+      : null
     if (links) {
       links.forEach(link => connect(nodeIdOf(link.source), nodeIdOf(link.target)))
     }

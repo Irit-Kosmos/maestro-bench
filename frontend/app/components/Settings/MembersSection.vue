@@ -51,7 +51,9 @@ const INVITE_LIFETIME_ITEMS: { label: string, value: InviteLifetime }[] = [
 const { data: members, refresh } = await useAsyncData('workspace-members', () => api.list(), { lazy: true })
 const { data: invitations, refresh: refreshInvitations } = await useAsyncData(
   'workspace-invitations',
-  async () => canManage.value ? await invitationsApi.list() : [] as WorkspaceInvitation[],
+  async () => canManage.value
+    ? await invitationsApi.list()
+    : [] as WorkspaceInvitation[],
   { lazy: true },
 )
 
@@ -138,9 +140,14 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 })
 async function createInvitation() {
   creating.value = true
   try {
-    const days = inviteLifetime.value === 'never' ? null : Number(inviteLifetime.value)
+    const days = inviteLifetime.value === 'never'
+      ? null
+      : Number(inviteLifetime.value)
     const invitation = await invitationsApi.create(inviteRole.value, days)
-    created.value = { invitation, link: invitationsApi.link(invitation.token) }
+    created.value = {
+      invitation,
+      link: invitationsApi.link(invitation.token),
+    }
     await refreshInvitations()
   }
   catch (error) {
@@ -177,7 +184,9 @@ async function revoke() {
 }
 
 function expiry(invitation: WorkspaceInvitation) {
-  return invitation.expires_at ? `expires ${formatShortDate(invitation.expires_at)}` : 'no expiry'
+  return invitation.expires_at
+    ? `expires ${formatShortDate(invitation.expires_at)}`
+    : 'no expiry'
 }
 </script>
 

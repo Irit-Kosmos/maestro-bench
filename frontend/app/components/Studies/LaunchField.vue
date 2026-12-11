@@ -30,7 +30,9 @@ defineProps<{
 
 // The studies a new experiment or batch is put in once it starts. Nothing is saved here: the page does it
 // when it launches, so leaving the form leaves the studies as they were (except one made from this field).
-const model = defineModel<number[]>({ default: () => [] })
+const model = defineModel<number[]>({
+  default: () => [],
+})
 
 const { studies, createStudy } = useStudies()
 const { fail } = useStandardToast()

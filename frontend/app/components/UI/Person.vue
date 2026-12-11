@@ -39,7 +39,9 @@ const props = withDefaults(defineProps<{
 })
 
 const name = computed(() => props.person?.display_name ?? 'Former member')
-const tooltip = computed(() => props.label ? `${props.label} ${name.value}` : name.value)
+const tooltip = computed(() => props.label
+  ? `${props.label} ${name.value}`
+  : name.value)
 </script>
 
 <template>

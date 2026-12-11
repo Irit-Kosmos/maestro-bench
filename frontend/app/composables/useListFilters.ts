@@ -43,7 +43,10 @@ export function useListFilters<T>(
 
   // What a search reads of each item, worked out once per list rather than once per key typed. Only read while
   // something is searched
-  const texts = computed(() => new Map(items.value.map(item => [item, searchText(item).toLowerCase()])))
+  const texts = computed(() => new Map(items.value.map(item => [
+    item,
+    searchText(item).toLowerCase(),
+  ])))
 
   const filtered = computed(() => {
     const terms = searchTerms(appliedSearch.value)
@@ -63,5 +66,12 @@ export function useListFilters<T>(
     filters.value = emptyFilterState(definitions.value)
   }
 
-  return { search, filters, definitions, filtered, hasFilters, clear }
+  return {
+    search,
+    filters,
+    definitions,
+    filtered,
+    hasFilters,
+    clear,
+  }
 }

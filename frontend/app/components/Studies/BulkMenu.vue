@@ -41,7 +41,9 @@ const { ok, fail } = useStandardToast()
 const coverage = computed(() => studyCoverage(memberships.value, props.ids))
 function studyIds(everyItem: boolean) {
   return [...coverage.value]
-    .filter(([, count]) => everyItem ? count === props.ids.length : count < props.ids.length)
+    .filter(([, count]) => everyItem
+      ? count === props.ids.length
+      : count < props.ids.length)
     .map(([id]) => id)
 }
 const onEvery = computed(() => studyIds(true))
@@ -61,16 +63,28 @@ async function apply(change: { add?: number[], remove?: number[] }) {
 }
 
 function toggle(study: Study) {
-  return apply(onEvery.value.includes(study.id) ? { remove: [study.id] } : { add: [study.id] })
+  return apply(onEvery.value.includes(study.id)
+    ? {
+        remove: [study.id],
+      }
+    : {
+        add: [study.id],
+      })
 }
 
 // A study made here starts with the selection in it
 async function create(name: string) {
   creating.value = true
   try {
-    const study = await createStudy({ name, items: props.ids.map(item_id => ({ kind: props.kind, item_id })) })
+    const study = await createStudy({
+      name,
+      items: props.ids.map(item_id => ({ kind: props.kind, item_id })),
+    })
     await refreshMemberships()
-    ok('Study created', { description: `“${study.name}” holds the selection.`, action: { label: 'Open', to: `/studies/${study.id}` } })
+    ok('Study created', {
+      description: `“${study.name}” holds the selection.`,
+      action: { label: 'Open', to: `/studies/${study.id}` },
+    })
     emit('changed')
   }
   catch (error) {

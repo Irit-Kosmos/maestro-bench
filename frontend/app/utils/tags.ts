@@ -50,7 +50,9 @@ export function normalizeTagName(name: string): string {
 /** The tag with this name, ignoring case and spacing. */
 export function findTag<T extends Pick<Tag, 'name'>>(tags: readonly T[], name: string): T | undefined {
   const wanted = normalizeTagName(name).toLowerCase()
-  return wanted ? tags.find(tag => tag.name.toLowerCase() === wanted) : undefined
+  return wanted
+    ? tags.find(tag => tag.name.toLowerCase() === wanted)
+    : undefined
 }
 
 /** Tags matching what was typed: the ones that start with it first, then the ones that contain it. All of them for an empty query. */
@@ -61,7 +63,10 @@ export function matchTags<T extends Pick<Tag, 'name'>>(tags: readonly T[], query
     return [...tags].sort(byName)
   const starts = tags.filter(tag => tag.name.toLowerCase().startsWith(wanted)).sort(byName)
   const contains = tags.filter(tag => !tag.name.toLowerCase().startsWith(wanted) && tag.name.toLowerCase().includes(wanted)).sort(byName)
-  return [...starts, ...contains]
+  return [
+    ...starts,
+    ...contains,
+  ]
 }
 
 /** The colour to suggest for a new tag: the one used least so far, the first of the palette on a tie. */
@@ -71,7 +76,9 @@ export function nextTagColor(tags: readonly Pick<Tag, 'color'>[]): TagColor {
     used.set(tag.color, (used.get(tag.color) ?? 0) + 1)
   // Gray reads as "no colour", so it is only suggested once everything else is taken as often
   const colors = TAG_COLORS.filter(color => color !== 'gray')
-  return [...colors, 'gray' as const].reduce((best, color) => (used.get(color) ?? 0) < (used.get(best) ?? 0) ? color : best)
+  return [...colors, 'gray' as const].reduce((best, color) => (used.get(color) ?? 0) < (used.get(best) ?? 0)
+    ? color
+    : best)
 }
 
 /** How many of the items carry each tag, by tag id. */

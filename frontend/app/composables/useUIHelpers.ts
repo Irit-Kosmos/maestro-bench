@@ -74,7 +74,11 @@ export function useUIHelpers() {
     if (days < 7)
       return `${days}d ago`
     const sameYear = date.getFullYear() === new Date().getFullYear()
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' })
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: sameYear ? undefined : 'numeric',
+    })
   }
 
   return {

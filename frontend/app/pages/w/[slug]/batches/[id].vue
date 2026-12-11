@@ -40,7 +40,9 @@ const { data: models } = await useMyLazyFetch<Model[]>('/models', { immediate: !
 const modelsById = computed(() => new Map((models.value ?? []).map(m => [m.id, m])))
 
 useBreadcrumbLabel(() => batch.value?.name)
-useSeoMeta({ title: () => batch.value?.name ?? 'Batch' })
+useSeoMeta({
+  title: () => batch.value?.name ?? 'Batch',
+})
 
 const isActive = computed(() => batch.value?.status === 'running' || batch.value?.status === 'pending')
 
@@ -59,30 +61,53 @@ const fieldNames: Record<string, string> = {
 }
 // A parameter's axis is named after the parameter it varies
 const axes = computed(() => (batch.value?.variations ?? []).map((v) => {
-  const name = v.field === 'param' && v.param ? v.param : fieldNames[v.field]
+  const name = v.field === 'param' && v.param
+    ? v.param
+    : fieldNames[v.field]
   return {
     key: `${v.step_key}:${v.field}:${v.param ?? ''}`,
     step_key: v.step_key,
     agent_name: v.agent_name,
     field: v.field,
     param: v.param ?? null,
-    title: multipleAgents.value && v.field !== 'dataset_id' ? `${v.agent_name} · ${name}` : name,
+    title: multipleAgents.value && v.field !== 'dataset_id'
+      ? `${v.agent_name} · ${name}`
+      : name,
     values: v.values.map(value => value.label),
     // Models read better under their provider: a comparison across providers is the point of most batches
-    providerGroups: v.field === 'model_id' ? groupByProvider(v.values) : [],
+    providerGroups: v.field === 'model_id'
+      ? groupByProvider(v.values)
+      : [],
   }
 }))
 
 function groupByProvider(values: Batch['variations'][number]['values']) {
   const groups = new Map<string, string[]>()
   for (const { value, label } of values) {
-    const provider = (typeof value === 'number' ? modelsById.value.get(value)?.provider : undefined) ?? ''
-    const key = provider ? providerMeta(provider).key : ''
-    groups.set(key, [...(groups.get(key) ?? []), label])
+    const provider = (typeof value === 'number'
+      ? modelsById.value.get(value)?.provider
+      : undefined) ?? ''
+    const key = provider
+      ? providerMeta(provider).key
+      : ''
+    groups.set(key, [
+      ...(groups.get(key) ?? []),
+      label,
+    ])
   }
-  return [...groups.keys()]
-    .sort((a, b) => (a && b) ? compareProviders(a, b) : Number(!a) - Number(!b))
-    .map(key => ({ key, label: key ? providerLabel(key) : '', names: groups.get(key)! }))
+  return [
+    ...groups.keys(),
+  ]
+    .sort((a, b) => (a && b)
+      ? compareProviders(a, b)
+      : Number(!a) - Number(!b))
+    .map(key => ({
+      key,
+      label: key
+        ? providerLabel(key)
+        : '',
+      names: groups.get(key)!,
+    }))
 }
 
 // With several steps, one column per axis would make the table unreadable: the table gets a single
@@ -94,7 +119,9 @@ const agentGroups = computed(() => {
     group.axes.push(axis)
     groups.set(axis.step_key, group)
   }
-  return [...groups.values()]
+  return [
+    ...groups.values(),
+  ]
 })
 
 interface AxisRef { step_key: string, field: string, param: string | null }
@@ -112,7 +139,9 @@ function providerOf(experiment: Batch['experiments'][number], axis: AxisRef) {
   if (axis.field !== 'model_id')
     return undefined
   const value = coordinateOf(experiment, axis)?.value
-  return typeof value === 'number' ? modelsById.value.get(value)?.provider : undefined
+  return typeof value === 'number'
+    ? modelsById.value.get(value)?.provider
+    : undefined
 }
 
 const finished = computed(() => (batch.value?.experiments ?? []).filter(e => e.status === 'completed').length)
@@ -122,7 +151,13 @@ const completedExecutionIds = computed(() => (batch.value?.experiments ?? [])
   .map(e => e.last_completed_execution_id)
   .filter((id): id is number => id !== null))
 const analyzeLink = computed(() => completedExecutionIds.value.length > 0
-  ? { path: '/analyses/new', query: { executions: completedExecutionIds.value.join(','), name: batch.value?.name } }
+  ? {
+      path: '/analyses/new',
+      query: {
+        executions: completedExecutionIds.value.join(','),
+        name: batch.value?.name,
+      },
+    }
   : undefined)
 
 // --- Actions ---

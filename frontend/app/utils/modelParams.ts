@@ -61,8 +61,11 @@ export const RESERVED_PARAM_NAMES: ReadonlySet<string> = new Set([
 export function paramTypeOf(value: JsonValue): ParamType {
   if (typeof value === 'boolean')
     return 'boolean'
-  if (typeof value === 'number')
-    return Number.isInteger(value) ? 'integer' : 'number'
+  if (typeof value === 'number') {
+    return Number.isInteger(value)
+      ? 'integer'
+      : 'number'
+  }
   if (typeof value === 'string')
     return 'string'
   return 'json'
@@ -70,7 +73,9 @@ export function paramTypeOf(value: JsonValue): ParamType {
 
 /** A value as it is typed in: a string as it is, anything else as JSON */
 export function paramText(value: JsonValue): string {
-  return typeof value === 'string' ? value : JSON.stringify(value)
+  return typeof value === 'string'
+    ? value
+    : JSON.stringify(value)
 }
 
 export type Parsed = { ok: true, value: JsonValue } | { ok: false, error: string }
@@ -80,18 +85,32 @@ export function parseParamText(type: ParamType, text: string): Parsed {
   const trimmed = text.trim()
   switch (type) {
     case 'string':
-      return text === '' ? { ok: false, error: 'Enter a value' } : { ok: true, value: text }
+      return text === ''
+        ? { ok: false, error: 'Enter a value' }
+        : { ok: true, value: text }
     case 'integer':
-      return /^-?\d+$/.test(trimmed) ? { ok: true, value: Number(trimmed) } : { ok: false, error: 'A whole number' }
+      return /^-?\d+$/.test(trimmed)
+        ? {
+            ok: true,
+            value: Number(trimmed),
+          }
+        : { ok: false, error: 'A whole number' }
     case 'number': {
       const value = Number(trimmed)
-      return trimmed !== '' && Number.isFinite(value) ? { ok: true, value } : { ok: false, error: 'A number' }
+      return trimmed !== '' && Number.isFinite(value)
+        ? { ok: true, value }
+        : { ok: false, error: 'A number' }
     }
     case 'boolean':
-      return trimmed === 'true' || trimmed === 'false' ? { ok: true, value: trimmed === 'true' } : { ok: false, error: 'true or false' }
+      return trimmed === 'true' || trimmed === 'false'
+        ? { ok: true, value: trimmed === 'true' }
+        : { ok: false, error: 'true or false' }
     case 'json':
       try {
-        return { ok: true, value: JSON.parse(trimmed) as JsonValue }
+        return {
+          ok: true,
+          value: JSON.parse(trimmed) as JsonValue,
+        }
       }
       catch {
         return { ok: false, error: 'Not valid JSON' }
@@ -132,11 +151,21 @@ let lastKey = 0
 
 export function newParamDraft(fields: Partial<Omit<ParamDraft, 'key'>> = {}): ParamDraft {
   lastKey += 1
-  return { key: lastKey, name: '', type: 'string', text: '', ...fields }
+  return {
+    key: lastKey,
+    name: '',
+    type: 'string',
+    text: '',
+    ...fields,
+  }
 }
 
 export function paramDrafts(params: readonly ModelParam[]): ParamDraft[] {
-  return params.map(p => newParamDraft({ name: p.name, type: p.type, text: paramText(p.value) }))
+  return params.map(p => newParamDraft({
+    name: p.name,
+    type: p.type,
+    text: paramText(p.value),
+  }))
 }
 
 /** What is wrong with a parameter's name, among the names already taken */
@@ -144,8 +173,11 @@ export function paramNameError(name: string, others: readonly string[]): string 
   const trimmed = name.trim()
   if (trimmed === '')
     return 'Enter a name'
-  if (RESERVED_PARAM_NAMES.has(trimmed))
-    return trimmed === 'temperature' ? 'Set in the temperature settings' : 'Set by the app, not as a parameter'
+  if (RESERVED_PARAM_NAMES.has(trimmed)) {
+    return trimmed === 'temperature'
+      ? 'Set in the temperature settings'
+      : 'Set by the app, not as a parameter'
+  }
   if (others.includes(trimmed))
     return 'Already set above'
   return null
@@ -168,7 +200,10 @@ export function paramDraftErrors(drafts: readonly ParamDraft[], taken: readonly 
       return { name: null, value: null }
     const parsed = parseParamText(draft.type, draft.text)
     return {
-      name: paramNameError(draft.name, [...taken, ...drafts.slice(0, index).map(d => d.name.trim())]),
+      name: paramNameError(draft.name, [
+        ...taken,
+        ...drafts.slice(0, index).map(d => d.name.trim()),
+      ]),
       value: parsed.ok ? null : parsed.error,
     }
   })
@@ -176,7 +211,11 @@ export function paramDraftErrors(drafts: readonly ParamDraft[], taken: readonly 
 
 function draftParam(draft: ParamDraft): ModelParam {
   const parsed = parseParamText(draft.type, draft.text) as { ok: true, value: JsonValue }
-  return { name: draft.name.trim(), type: draft.type, value: parsed.value }
+  return {
+    name: draft.name.trim(),
+    type: draft.type,
+    value: parsed.value,
+  }
 }
 
 /** The parameters the rows stand for; null while a row is wrong */

@@ -39,7 +39,9 @@ const error = ref<string | null>(null)
 const saving = ref(false)
 
 const replacing = computed(() => props.provider?.source === 'workspace')
-const title = computed(() => `${replacing.value ? 'Replace' : 'Set'} the ${props.provider ? providerLabel(props.provider.provider) : ''} key`)
+const title = computed(() => `${replacing.value ? 'Replace' : 'Set'} the ${props.provider
+  ? providerLabel(props.provider.provider)
+  : ''} key`)
 
 async function save() {
   if (!props.provider || !apiKey.value.trim() || saving.value)

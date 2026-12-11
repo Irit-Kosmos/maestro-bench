@@ -29,11 +29,30 @@ export const OUTPUT_FORMATS: readonly { value: OutputFormat, label: string, hint
 
 // --- Fields: the schema as the builder edits it ---
 
-export const FIELD_TYPES = ['string', 'number', 'integer', 'boolean', 'enum', 'array', 'object'] as const
+export const FIELD_TYPES = [
+  'string',
+  'number',
+  'integer',
+  'boolean',
+  'enum',
+  'array',
+  'object',
+] as const
 export type FieldType = (typeof FIELD_TYPES)[number]
-export const ITEM_TYPES = ['string', 'number', 'integer', 'boolean', 'object'] as const
+export const ITEM_TYPES = [
+  'string',
+  'number',
+  'integer',
+  'boolean',
+  'object',
+] as const
 export type ItemType = (typeof ITEM_TYPES)[number]
-const SCALARS = new Set<string>(['string', 'number', 'integer', 'boolean'])
+const SCALARS = new Set<string>([
+  'string',
+  'number',
+  'integer',
+  'boolean',
+])
 
 /**
  * One property of the schema, in a flat list: a field's own fields follow it one level deeper.
@@ -55,7 +74,17 @@ export interface SchemaField {
 let nextKey = 0
 
 export function newSchemaField(depth = 0, change: Partial<SchemaField> = {}): SchemaField {
-  return { key: ++nextKey, name: '', type: 'string', items: 'string', optional: false, description: '', values: '', depth, ...change }
+  return {
+    key: ++nextKey,
+    name: '',
+    type: 'string',
+    items: 'string',
+    optional: false,
+    description: '',
+    values: '',
+    depth,
+    ...change,
+  }
 }
 
 /** Whether a field holds fields of its own */
@@ -73,14 +102,18 @@ export function fieldsEnd(fields: readonly SchemaField[], index: number): number
 }
 
 export function enumValues(values: string): string[] {
-  return [...new Set(values.split(',').map(v => v.trim()).filter(Boolean))]
+  return [
+    ...new Set(values.split(',').map(v => v.trim()).filter(Boolean)),
+  ]
 }
 
 interface FieldNode { field: SchemaField, children: FieldNode[] }
 
 function tree(fields: readonly SchemaField[]): FieldNode[] {
   const root: FieldNode[] = []
-  const stack: { depth: number, children: FieldNode[] }[] = [{ depth: -1, children: root }]
+  const stack: { depth: number, children: FieldNode[] }[] = [
+    { depth: -1, children: root },
+  ]
   for (const field of fields) {
     while (stack.at(-1)!.depth >= field.depth)
       stack.pop()
@@ -96,20 +129,38 @@ function objectSchema(nodes: readonly FieldNode[]): JsonObject {
   const required = named.filter(node => !node.field.optional).map(node => node.field.name.trim())
   return {
     type: 'object',
-    properties: Object.fromEntries(named.map(node => [node.field.name.trim(), propertySchema(node)])),
-    ...(required.length > 0 ? { required } : {}),
+    properties: Object.fromEntries(named.map(node => [
+      node.field.name.trim(),
+      propertySchema(node),
+    ])),
+    ...(required.length > 0
+      ? { required }
+      : {}),
   }
 }
 
 function propertySchema({ field, children }: FieldNode): JsonObject {
   const schema: JsonObject = field.type === 'enum'
-    ? { type: 'string', enum: enumValues(field.values) }
+    ? {
+        type: 'string',
+        enum: enumValues(field.values),
+      }
     : field.type === 'array'
-      ? { type: 'array', items: field.items === 'object' ? objectSchema(children) : { type: field.items } }
+      ? {
+          type: 'array',
+          items: field.items === 'object'
+            ? objectSchema(children)
+            : { type: field.items },
+        }
       : field.type === 'object'
         ? objectSchema(children)
         : { type: field.type }
-  return field.description.trim() ? { ...schema, description: field.description.trim() } : schema
+  return field.description.trim()
+    ? {
+        ...schema,
+        description: field.description.trim(),
+      }
+    : schema
 }
 
 /**
@@ -123,7 +174,15 @@ export function fieldsToSchema(fields: readonly SchemaField[]): JsonObject {
 
 // --- From a schema back to fields: null when it says more than fields can show ---
 
-const FIELD_KEYS = new Set(['type', 'description', 'enum', 'items', 'properties', 'required', 'additionalProperties'])
+const FIELD_KEYS = new Set([
+  'type',
+  'description',
+  'enum',
+  'items',
+  'properties',
+  'required',
+  'additionalProperties',
+])
 
 function isObject(value: JsonValue | undefined): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -136,7 +195,9 @@ function typeOf(schema: JsonObject): { type: string, nullable: boolean } | null 
     return { type, nullable: false }
   if (Array.isArray(type) && type.length === 2 && type.includes('null')) {
     const other = type.find(t => t !== 'null')
-    return typeof other === 'string' ? { type: other, nullable: true } : null
+    return typeof other === 'string'
+      ? { type: other, nullable: true }
+      : null
   }
   return null
 }
@@ -149,10 +210,14 @@ function objectFields(schema: JsonObject, depth: number): SchemaField[] | null {
   const properties = schema.properties ?? {}
   if (!isObject(properties))
     return null
-  const required = new Set(Array.isArray(schema.required) ? schema.required : [])
+  const required = new Set(Array.isArray(schema.required)
+    ? schema.required
+    : [])
   const fields: SchemaField[] = []
   for (const [name, property] of Object.entries(properties)) {
-    const own = isObject(property) ? propertyFields(name, property, !required.has(name), depth) : null
+    const own = isObject(property)
+      ? propertyFields(name, property, !required.has(name), depth)
+      : null
     if (!own)
       return null
     fields.push(...own)
@@ -164,28 +229,50 @@ function propertyFields(name: string, schema: JsonObject, optional: boolean, dep
   const kind = typeOf(schema)
   if (!kind || Object.keys(schema).some(key => !FIELD_KEYS.has(key)))
     return null
-  const description = typeof schema.description === 'string' ? schema.description : ''
+  const description = typeof schema.description === 'string'
+    ? schema.description
+    : ''
   const base = { name, optional: optional || kind.nullable, description }
   if (schema.enum !== undefined) {
-    const values = Array.isArray(schema.enum) ? schema.enum.filter(v => v !== null) : null
+    const values = Array.isArray(schema.enum)
+      ? schema.enum.filter(v => v !== null)
+      : null
     if (kind.type !== 'string' || !values?.every(v => typeof v === 'string' && !v.includes(',')))
       return null
-    return [newSchemaField(depth, { ...base, type: 'enum', values: values.join(', ') })]
+    return [
+      newSchemaField(depth, {
+        ...base,
+        type: 'enum',
+        values: values.join(', '),
+      }),
+    ]
   }
-  if (SCALARS.has(kind.type))
-    return [newSchemaField(depth, { ...base, type: kind.type as FieldType })]
+  if (SCALARS.has(kind.type)) {
+    return [
+      newSchemaField(depth, { ...base, type: kind.type as FieldType }),
+    ]
+  }
   if (kind.type === 'object') {
     const children = objectFields(schema, depth + 1)
-    return children && [newSchemaField(depth, { ...base, type: 'object' }), ...children]
+    return children && [
+      newSchemaField(depth, { ...base, type: 'object' }),
+      ...children,
+    ]
   }
   if (kind.type === 'array' && isObject(schema.items)) {
     const item = typeOf(schema.items)
     if (item?.type === 'object' && !item.nullable) {
       const children = objectFields(schema.items, depth + 1)
-      return children && [newSchemaField(depth, { ...base, type: 'array', items: 'object' }), ...children]
+      return children && [
+        newSchemaField(depth, { ...base, type: 'array', items: 'object' }),
+        ...children,
+      ]
     }
-    if (item && !item.nullable && SCALARS.has(item.type) && Object.keys(schema.items).every(key => key === 'type'))
-      return [newSchemaField(depth, { ...base, type: 'array', items: item.type as ItemType })]
+    if (item && !item.nullable && SCALARS.has(item.type) && Object.keys(schema.items).every(key => key === 'type')) {
+      return [
+        newSchemaField(depth, { ...base, type: 'array', items: item.type as ItemType }),
+      ]
+    }
   }
   return null
 }
@@ -203,9 +290,14 @@ function itemType(values: readonly JsonValue[]): ItemType {
   const value = values.find(v => v !== null)
   if (isObject(value))
     return 'object'
-  if (typeof value === 'number')
-    return values.every(v => typeof v !== 'number' || Number.isInteger(v)) ? 'integer' : 'number'
-  return typeof value === 'boolean' ? 'boolean' : 'string'
+  if (typeof value === 'number') {
+    return values.every(v => typeof v !== 'number' || Number.isInteger(v))
+      ? 'integer'
+      : 'number'
+  }
+  return typeof value === 'boolean'
+    ? 'boolean'
+    : 'string'
 }
 
 /** One object with every key the objects of a list have, for the fields of its items */
@@ -221,19 +313,41 @@ function mergedObject(values: readonly JsonValue[]): JsonObject {
 
 function exampleFields(value: JsonObject, depth: number): SchemaField[] {
   return Object.entries(value).flatMap(([name, v]) => {
-    if (isObject(v))
-      return [newSchemaField(depth, { name, type: 'object' }), ...exampleFields(v, depth + 1)]
+    if (isObject(v)) {
+      return [
+        newSchemaField(depth, { name, type: 'object' }),
+        ...exampleFields(v, depth + 1),
+      ]
+    }
     if (Array.isArray(v)) {
       const items = itemType(v)
       const field = newSchemaField(depth, { name, type: 'array', items })
-      return items === 'object' ? [field, ...exampleFields(mergedObject(v), depth + 1)] : [field]
+      return items === 'object'
+        ? [
+            field,
+            ...exampleFields(mergedObject(v), depth + 1),
+          ]
+        : [field]
     }
-    if (typeof v === 'number')
-      return [newSchemaField(depth, { name, type: Number.isInteger(v) ? 'integer' : 'number' })]
-    if (typeof v === 'boolean')
-      return [newSchemaField(depth, { name, type: 'boolean' })]
+    if (typeof v === 'number') {
+      return [
+        newSchemaField(depth, {
+          name,
+          type: Number.isInteger(v)
+            ? 'integer'
+            : 'number',
+        }),
+      ]
+    }
+    if (typeof v === 'boolean') {
+      return [
+        newSchemaField(depth, { name, type: 'boolean' }),
+      ]
+    }
     // Null says nothing of the type: text, that may be left empty
-    return [newSchemaField(depth, { name, optional: v === null })]
+    return [
+      newSchemaField(depth, { name, optional: v === null }),
+    ]
   })
 }
 
@@ -241,7 +355,9 @@ function exampleFields(value: JsonObject, depth: number): SchemaField[] {
 export function exampleToFields(text: string): SchemaField[] | null {
   try {
     const value = JSON.parse(text) as JsonValue
-    return isObject(value) ? exampleFields(value, 0) : null
+    return isObject(value)
+      ? exampleFields(value, 0)
+      : null
   }
   catch {
     return null
@@ -309,8 +425,12 @@ export function schemaPaths(schema: JsonValue | null | undefined): { paths: stri
     if (!isObject(node) || !isObject(node.properties))
       return
     for (const [name, property] of Object.entries(node.properties)) {
-      const path = prefix ? `${prefix}.${name}` : name
-      const kind = isObject(property) ? typeOf(property)?.type : undefined
+      const path = prefix
+        ? `${prefix}.${name}`
+        : name
+      const kind = isObject(property)
+        ? typeOf(property)?.type
+        : undefined
       if (kind === 'object' || (isObject(property) && isObject(property.properties)))
         walk(property, path)
       else if (kind === 'array')
@@ -325,7 +445,10 @@ export function schemaPaths(schema: JsonValue | null | undefined): { paths: stri
 
 /** How a field's type reads: "list of integer", "enum: A1, B2" */
 export function fieldTypeLabel(field: SchemaField): string {
-  if (field.type === 'array')
-    return field.items === 'object' ? 'list of objects' : `list of ${field.items}`
+  if (field.type === 'array') {
+    return field.items === 'object'
+      ? 'list of objects'
+      : `list of ${field.items}`
+  }
   return field.type
 }

@@ -73,7 +73,10 @@ export function useFormulaCheck(
     if (list.length === 0 || checks.has(key))
       return
     try {
-      checks.set(key, await $api<FormulaCheck>('/aggregators/check', { method: 'POST', body: { formulas: list } }))
+      checks.set(key, await $api<FormulaCheck>('/aggregators/check', {
+        method: 'POST',
+        body: { formulas: list },
+      }))
     }
     catch (error) {
       console.error('Error checking formulas:', error)
@@ -100,7 +103,12 @@ export function useFormulaCheck(
     }
   }
 
-  return { check, preview, previewing, runPreview }
+  return {
+    check,
+    preview,
+    previewing,
+    runPreview,
+  }
 }
 
 // Paths seen in an agent's recent outputs, fetched once per agent
@@ -124,7 +132,11 @@ export function useAgentOutputPaths() {
     const key = `${agentId}:${promptVersionId ?? ''}`
     if (!outputPaths.has(key) && !pendingPaths.has(key)) {
       pendingPaths.add(key)
-      $api<AgentOutputPaths>(`/agents/${agentId}/output-paths`, { query: promptVersionId ? { prompt_version_id: promptVersionId } : {} })
+      $api<AgentOutputPaths>(`/agents/${agentId}/output-paths`, {
+        query: promptVersionId
+          ? { prompt_version_id: promptVersionId }
+          : {},
+      })
         .then(response => outputPaths.set(key, { paths: response.paths, list_paths: response.list_paths ?? [] }))
         .catch((error) => {
           // Let a later render try again

@@ -42,7 +42,9 @@ const outputLabel = computed(() => {
   const sent = props.snapshot.final_response_format
   if (!sent)
     return null
-  return sent.type === 'json_schema' ? 'Schema' : 'JSON'
+  return sent.type === 'json_schema'
+    ? 'Schema'
+    : 'JSON'
 })
 
 // The custom parameters sent to the provider. A step's max tokens wins over a max_tokens parameter: that one is not shown
@@ -55,7 +57,9 @@ const mappings = computed<AgentInputMapping[]>(() => {
     return []
   try {
     const parsed = JSON.parse(props.snapshot.final_input_mappings)
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed)
+      ? parsed
+      : []
   }
   catch {
     return []
@@ -66,24 +70,50 @@ const mappings = computed<AgentInputMapping[]>(() => {
 // the other sources keep a label ("Output of Content", "Fixed text"…) with the detail that goes next to it
 function sourceOf(variable: string) {
   const mapping = mappings.value.find(m => m.variable === variable)
-  if (!mapping)
-    return { label: 'Matched by name', detail: '', icon: 'i-ph-equals-bold', hint: '' }
-  if (mapping.source === 'dataset')
-    return { label: '', detail: mapping.sourceColumn ?? '', icon: 'i-ph-table-bold', hint: 'Dataset column' }
+  if (!mapping) {
+    return {
+      label: 'Matched by name',
+      detail: '',
+      icon: 'i-ph-equals-bold',
+      hint: '',
+    }
+  }
+  if (mapping.source === 'dataset') {
+    return {
+      label: '',
+      detail: mapping.sourceColumn ?? '',
+      icon: 'i-ph-table-bold',
+      hint: 'Dataset column',
+    }
+  }
   if (mapping.source === 'agent') {
     const wanted = mappingSource(mapping)
     const source = props.agents.find(a => snapshotStep(a) === wanted)
     const name = source?.agent_name_snapshot ?? `agent #${wanted}`
-    return { label: 'Output of', detail: mapping.sourcePath ? `${name} › ${mapping.sourcePath}` : name, icon: 'i-ph-arrow-elbow-down-right-bold', hint: '' }
+    return {
+      label: 'Output of',
+      detail: mapping.sourcePath
+        ? `${name} › ${mapping.sourcePath}`
+        : name,
+      icon: 'i-ph-arrow-elbow-down-right-bold',
+      hint: '',
+    }
   }
-  return { label: aggregator.value ? 'Fixed value' : 'Fixed text', detail: mapping.staticValue ?? '', icon: 'i-ph-cursor-text-bold', hint: '' }
+  return {
+    label: aggregator.value ? 'Fixed value' : 'Fixed text',
+    detail: mapping.staticValue ?? '',
+    icon: 'i-ph-cursor-text-bold',
+    hint: '',
+  }
 }
 
 const promptLink = computed(() => {
   if (!props.snapshot.prompt_id)
     return null
   const version = props.snapshot.prompt_version_id
-  return `/prompts/${props.snapshot.prompt_id}${version ? `?v=${version}` : ''}`
+  return `/prompts/${props.snapshot.prompt_id}${version
+    ? `?v=${version}`
+    : ''}`
 })
 
 const prompts = computed(() => [

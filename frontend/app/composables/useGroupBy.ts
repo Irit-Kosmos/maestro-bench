@@ -28,7 +28,9 @@ const NONE = 'none'
 export function useGroupBy(key: string, fallback: string | null) {
   const stored = useLocalStorage<string>(workspaceStorageKey(key), fallback ?? NONE)
   return computed<string | null>({
-    get: () => stored.value === NONE ? null : stored.value,
+    get: () => stored.value === NONE
+      ? null
+      : stored.value,
     set: (value) => {
       stored.value = value ?? NONE
     },

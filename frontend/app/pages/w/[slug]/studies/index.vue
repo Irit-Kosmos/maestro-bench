@@ -85,9 +85,29 @@ const columns = [
     // What the search reads; the cell below shows the icons
     formatter: (_: unknown, row: Study) => describeCounts(row.counts),
   },
-  { key: 'execution_count', label: 'Executions', width: 104, class: figureClass, formatter: (count: number) => count ? String(count) : '—' },
-  { key: 'total_tokens', label: 'Tokens', width: 80, class: figureClass, formatter: (tokens: number | null) => formatTokens(tokens) },
-  { key: 'total_cost_usd', label: 'Cost', width: 88, class: figureClass, formatter: (cost: number | null) => formatCost(cost) },
+  {
+    key: 'execution_count',
+    label: 'Executions',
+    width: 104,
+    class: figureClass,
+    formatter: (count: number) => count
+      ? String(count)
+      : '—',
+  },
+  {
+    key: 'total_tokens',
+    label: 'Tokens',
+    width: 80,
+    class: figureClass,
+    formatter: (tokens: number | null) => formatTokens(tokens),
+  },
+  {
+    key: 'total_cost_usd',
+    label: 'Cost',
+    width: 88,
+    class: figureClass,
+    formatter: (cost: number | null) => formatCost(cost),
+  },
   { key: 'updated_at', label: 'Updated', width: 136 },
 ]
 

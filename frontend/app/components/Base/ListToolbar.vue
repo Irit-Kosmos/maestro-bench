@@ -57,13 +57,19 @@ defineShortcuts({
   '/': () => searchInput.value?.inputRef?.focus(),
 })
 
-const plural = computed(() => props.itemNamePlural ?? (props.itemName ? `${props.itemName}s` : undefined))
+const plural = computed(() => props.itemNamePlural ?? (props.itemName
+  ? `${props.itemName}s`
+  : undefined))
 
 const countLabel = computed(() => {
   if (!props.itemName)
     return ''
-  const noun = props.total === 1 ? props.itemName : plural.value
-  return props.shown === props.total ? `${props.total} ${noun}` : `${props.shown} of ${props.total} ${noun}`
+  const noun = props.total === 1
+    ? props.itemName
+    : plural.value
+  return props.shown === props.total
+    ? `${props.total} ${noun}`
+    : `${props.shown} of ${props.total} ${noun}`
 })
 </script>
 

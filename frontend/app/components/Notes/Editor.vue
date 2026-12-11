@@ -58,14 +58,23 @@ if (props.autofocus) {
       return
     stop()
     nextTick(() => requestAnimationFrame(() => {
-      if (!editor.isDestroyed)
-        editor.commands.focus(props.autofocus === 'end' ? 'end' : 'start')
+      if (!editor.isDestroyed) {
+        editor.commands.focus(props.autofocus === 'end'
+          ? 'end'
+          : 'start')
+      }
     }))
   })
 }
 
 // Tables are written as markdown tables, which have a header row and no merged cells: the editor offers no more
-const extensions = [TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: false } })]
+const extensions = [
+  TaskList,
+  TaskItem.configure({ nested: true }),
+  TableKit.configure({
+    table: { resizable: false },
+  }),
+]
 
 // What the editor does not know how to do by itself: put a table in, and change the one the cursor is in
 type TableCommand = 'addRowAfter' | 'addColumnAfter' | 'deleteRow' | 'deleteColumn' | 'deleteTable'
@@ -92,13 +101,34 @@ const handlers = {
 // Shown when the cursor is in a table (the text toolbar shows when text is selected)
 const tableToolbar: EditorToolbarItem<typeof handlers>[][] = [
   [
-    { kind: 'addRowAfter', icon: 'i-ph-rows-plus-bottom-bold', tooltip: { text: 'Add a row below' } },
-    { kind: 'addColumnAfter', icon: 'i-ph-columns-plus-right-bold', tooltip: { text: 'Add a column on the right' } },
+    {
+      kind: 'addRowAfter',
+      icon: 'i-ph-rows-plus-bottom-bold',
+      tooltip: { text: 'Add a row below' },
+    },
+    {
+      kind: 'addColumnAfter',
+      icon: 'i-ph-columns-plus-right-bold',
+      tooltip: { text: 'Add a column on the right' },
+    },
   ],
   [
-    { kind: 'deleteRow', icon: 'i-ph-minus-bold', tooltip: { text: 'Delete the row' } },
-    { kind: 'deleteColumn', icon: 'i-ph-arrow-line-down-bold', tooltip: { text: 'Delete the column' } },
-    { kind: 'deleteTable', icon: 'i-ph-trash-bold', color: 'error', tooltip: { text: 'Delete the table' } },
+    {
+      kind: 'deleteRow',
+      icon: 'i-ph-minus-bold',
+      tooltip: { text: 'Delete the row' },
+    },
+    {
+      kind: 'deleteColumn',
+      icon: 'i-ph-arrow-line-down-bold',
+      tooltip: { text: 'Delete the column' },
+    },
+    {
+      kind: 'deleteTable',
+      icon: 'i-ph-trash-bold',
+      color: 'error',
+      tooltip: { text: 'Delete the table' },
+    },
   ],
 ]
 function inTable({ editor, state }: { editor: CoreEditor, state: EditorState }) {
@@ -108,17 +138,58 @@ function inTable({ editor, state }: { editor: CoreEditor, state: EditorState }) 
 // Shown over the selected text
 const toolbar: EditorToolbarItem<typeof handlers>[][] = [
   [
-    { kind: 'mark', mark: 'bold', icon: 'i-ph-text-b-bold', tooltip: { text: 'Bold' } },
-    { kind: 'mark', mark: 'italic', icon: 'i-ph-text-italic-bold', tooltip: { text: 'Italic' } },
-    { kind: 'mark', mark: 'strike', icon: 'i-ph-text-strikethrough-bold', tooltip: { text: 'Strikethrough' } },
-    { kind: 'mark', mark: 'code', icon: 'i-ph-code-bold', tooltip: { text: 'Code' } },
+    {
+      kind: 'mark',
+      mark: 'bold',
+      icon: 'i-ph-text-b-bold',
+      tooltip: { text: 'Bold' },
+    },
+    {
+      kind: 'mark',
+      mark: 'italic',
+      icon: 'i-ph-text-italic-bold',
+      tooltip: { text: 'Italic' },
+    },
+    {
+      kind: 'mark',
+      mark: 'strike',
+      icon: 'i-ph-text-strikethrough-bold',
+      tooltip: { text: 'Strikethrough' },
+    },
+    {
+      kind: 'mark',
+      mark: 'code',
+      icon: 'i-ph-code-bold',
+      tooltip: { text: 'Code' },
+    },
   ],
   [
-    { kind: 'heading', level: 2, icon: 'i-ph-text-h-two-bold', tooltip: { text: 'Heading' } },
-    { kind: 'bulletList', icon: 'i-ph-list-bullets-bold', tooltip: { text: 'Bulleted list' } },
-    { kind: 'taskList', icon: 'i-ph-list-checks-bold', tooltip: { text: 'Task list' } },
-    { kind: 'blockquote', icon: 'i-ph-quotes-bold', tooltip: { text: 'Quote' } },
-    { kind: 'link', icon: 'i-ph-link-bold', tooltip: { text: 'Link' } },
+    {
+      kind: 'heading',
+      level: 2,
+      icon: 'i-ph-text-h-two-bold',
+      tooltip: { text: 'Heading' },
+    },
+    {
+      kind: 'bulletList',
+      icon: 'i-ph-list-bullets-bold',
+      tooltip: { text: 'Bulleted list' },
+    },
+    {
+      kind: 'taskList',
+      icon: 'i-ph-list-checks-bold',
+      tooltip: { text: 'Task list' },
+    },
+    {
+      kind: 'blockquote',
+      icon: 'i-ph-quotes-bold',
+      tooltip: { text: 'Quote' },
+    },
+    {
+      kind: 'link',
+      icon: 'i-ph-link-bold',
+      tooltip: { text: 'Link' },
+    },
   ],
 ]
 
@@ -126,17 +197,75 @@ const toolbar: EditorToolbarItem<typeof handlers>[][] = [
 const suggestions: EditorSuggestionMenuItem<typeof handlers>[][] = [
   [
     { type: 'label', label: 'Blocks' },
-    { kind: 'paragraph', label: 'Text', description: 'Plain paragraph', icon: 'i-ph-text-aa-bold' },
-    { kind: 'heading', level: 1, label: 'Heading 1', description: 'A big section title', icon: 'i-ph-text-h-one-bold' },
-    { kind: 'heading', level: 2, label: 'Heading 2', description: 'A section title', icon: 'i-ph-text-h-two-bold' },
-    { kind: 'heading', level: 3, label: 'Heading 3', description: 'A smaller title', icon: 'i-ph-text-h-three-bold' },
-    { kind: 'bulletList', label: 'Bulleted list', description: 'A list of points', icon: 'i-ph-list-bullets-bold' },
-    { kind: 'orderedList', label: 'Numbered list', description: 'A list of steps', icon: 'i-ph-list-numbers-bold' },
-    { kind: 'taskList', label: 'Task list', description: 'Things to check off', icon: 'i-ph-list-checks-bold' },
-    { kind: 'blockquote', label: 'Quote', description: 'Set a passage apart', icon: 'i-ph-quotes-bold' },
-    { kind: 'table', label: 'Table', description: 'Compare runs, metrics or settings', icon: 'i-ph-table-bold' },
-    { kind: 'codeBlock', label: 'Code block', description: 'A prompt, an output, a snippet', icon: 'i-ph-code-block-bold' },
-    { kind: 'horizontalRule', label: 'Divider', description: 'A line between two parts', icon: 'i-ph-minus-bold' },
+    {
+      kind: 'paragraph',
+      label: 'Text',
+      description: 'Plain paragraph',
+      icon: 'i-ph-text-aa-bold',
+    },
+    {
+      kind: 'heading',
+      level: 1,
+      label: 'Heading 1',
+      description: 'A big section title',
+      icon: 'i-ph-text-h-one-bold',
+    },
+    {
+      kind: 'heading',
+      level: 2,
+      label: 'Heading 2',
+      description: 'A section title',
+      icon: 'i-ph-text-h-two-bold',
+    },
+    {
+      kind: 'heading',
+      level: 3,
+      label: 'Heading 3',
+      description: 'A smaller title',
+      icon: 'i-ph-text-h-three-bold',
+    },
+    {
+      kind: 'bulletList',
+      label: 'Bulleted list',
+      description: 'A list of points',
+      icon: 'i-ph-list-bullets-bold',
+    },
+    {
+      kind: 'orderedList',
+      label: 'Numbered list',
+      description: 'A list of steps',
+      icon: 'i-ph-list-numbers-bold',
+    },
+    {
+      kind: 'taskList',
+      label: 'Task list',
+      description: 'Things to check off',
+      icon: 'i-ph-list-checks-bold',
+    },
+    {
+      kind: 'blockquote',
+      label: 'Quote',
+      description: 'Set a passage apart',
+      icon: 'i-ph-quotes-bold',
+    },
+    {
+      kind: 'table',
+      label: 'Table',
+      description: 'Compare runs, metrics or settings',
+      icon: 'i-ph-table-bold',
+    },
+    {
+      kind: 'codeBlock',
+      label: 'Code block',
+      description: 'A prompt, an output, a snippet',
+      icon: 'i-ph-code-block-bold',
+    },
+    {
+      kind: 'horizontalRule',
+      label: 'Divider',
+      description: 'A line between two parts',
+      icon: 'i-ph-minus-bold',
+    },
   ],
 ]
 

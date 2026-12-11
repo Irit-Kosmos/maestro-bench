@@ -43,7 +43,12 @@ const isRefreshing = ref(false)
 async function refresh() {
   isRefreshing.value = true
   try {
-    await Promise.all([refreshDashboard(), refreshBatches(), refreshAnalyses(), refreshStudies()])
+    await Promise.all([
+      refreshDashboard(),
+      refreshBatches(),
+      refreshAnalyses(),
+      refreshStudies(),
+    ])
   }
   finally {
     isRefreshing.value = false
@@ -51,7 +56,10 @@ async function refresh() {
 }
 
 // Runs are watched from here as well: the running banner, the figures and the lists follow them
-useRefreshOnRunStatus(() => Promise.all([refreshDashboard(), refreshBatches()]))
+useRefreshOnRunStatus(() => Promise.all([
+  refreshDashboard(),
+  refreshBatches(),
+]))
 
 // Rows are 48px (two lines) plus their divider. Besides its rows, a block has its borders, its
 // 44px header and its 32px column labels.

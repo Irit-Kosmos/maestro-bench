@@ -41,9 +41,15 @@ const versionList = inject(PROMPT_VERSION_LIST, ref([]))
 
 // The paths the step's prompt promises, in the schema's order
 const promised = computed(() => {
-  const id = props.stepKey === undefined ? undefined : promptVersions.value[props.stepKey]
-  const version = id === undefined ? undefined : versionList.value.find(v => v.id === id)
-  return schemaPaths(version?.output_format === 'schema' ? version.output_schema : null)
+  const id = props.stepKey === undefined
+    ? undefined
+    : promptVersions.value[props.stepKey]
+  const version = id === undefined
+    ? undefined
+    : versionList.value.find(v => v.id === id)
+  return schemaPaths(version?.output_format === 'schema'
+    ? version.output_schema
+    : null)
 })
 
 // Suggestions come from runs of the source agent with the prompt version the step has here:
@@ -56,24 +62,51 @@ const open = ref(false)
 const typed = ref<string[]>([])
 
 const items = computed(() => {
-  const lists = new Set(props.withLists ? [...promised.value.list_paths, ...(known.value?.list_paths ?? [])] : [])
-  const first = [...promised.value.paths, ...(props.withLists ? promised.value.list_paths : [])]
-  const seen = new Set([...(known.value?.paths ?? []), ...lists, ...typed.value])
+  const lists = new Set(props.withLists
+    ? [
+        ...promised.value.list_paths,
+        ...(known.value?.list_paths ?? []),
+      ]
+    : [])
+  const first = [
+    ...promised.value.paths,
+    ...(props.withLists
+      ? promised.value.list_paths
+      : []),
+  ]
+  const seen = new Set([
+    ...(known.value?.paths ?? []),
+    ...lists,
+    ...typed.value,
+  ])
   if (path.value)
     seen.add(path.value)
   const rest = [...seen].filter(p => !first.includes(p)).sort()
   const unseen = known.value !== null && first.length + known.value.paths.length + lists.size === 0
   return [
     { label: props.wholeLabel ?? '(whole output)', value: WHOLE_OUTPUT, list: false },
-    ...[...first, ...rest].map(p => ({ label: p, value: p, list: lists.has(p) })),
-    ...(unseen ? [{ type: 'label' as const, label: 'No run with this prompt version yet: type a path' }] : []),
+    ...[
+      ...first,
+      ...rest,
+    ].map(p => ({
+      label: p,
+      value: p,
+      list: lists.has(p),
+    })),
+    ...(unseen
+      ? [
+          { type: 'label' as const, label: 'No run with this prompt version yet: type a path' },
+        ]
+      : []),
   ]
 })
 
 const selected = computed({
   get: () => path.value || WHOLE_OUTPUT,
   set: (value: string) => {
-    path.value = value === WHOLE_OUTPUT ? '' : value
+    path.value = value === WHOLE_OUTPUT
+      ? ''
+      : value
   },
 })
 
