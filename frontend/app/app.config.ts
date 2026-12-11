@@ -101,29 +101,17 @@ export default defineAppConfig({
       },
     },
     breadcrumb: {
-      variants: {
-        // The current page stays neutral: weight and contrast mark it, not the brand hue
-        active: {
-          true: { link: 'text-highlighted font-semibold' },
-        },
-      },
+      defaultVariants: { color: 'neutral' },
     },
     fieldGroup: {
-      // Joined buttons share their edges: a press scale would pull one away from its neighbour
       base: 'relative *:active:scale-100!',
     },
     button: {
       slots: {
-        // Press feedback: a subtle scale confirms the click landed. Tailwind v4 sets the `scale`
-        // property (not `transform`), so that is the one to transition or the press snaps
         base: 'transition-[color,background-color,box-shadow,scale] duration-150 ease-out not-disabled:not-aria-disabled:active:scale-[0.97] motion-reduce:active:scale-100',
       },
       compoundVariants: [
         {
-          // On dark surfaces the primary hue is lightened (indigo-400) so text and icons read,
-          // but a filled button then carries dark-on-light text at a weak ~4:1. Keep the fill
-          // deep instead: white on indigo-600 measures 6.3:1, and a faint inner edge keeps the
-          // shape readable against the page.
           color: 'primary',
           variant: 'solid',
           class: 'dark:bg-indigo-600 dark:text-white dark:ring-1 dark:ring-inset dark:ring-white/15 dark:hover:bg-indigo-500 dark:active:bg-indigo-500 dark:disabled:bg-indigo-600 dark:aria-disabled:bg-indigo-600',
