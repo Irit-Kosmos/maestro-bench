@@ -27,7 +27,7 @@ from auth.policy import (
     is_instance_admin,
     validate_config,
 )
-from auth.providers import gitlab_profile
+from auth.providers import github_profile, gitlab_profile
 
 
 def profile(email="remi@irit.fr", groups=()):
@@ -144,3 +144,54 @@ def test_accepting_any_user_must_be_asked_for(monkeypatch):
     monkeypatch.setattr(config, "AUTH_ALLOW_ANY_USER", True)
 
     validate_config(["gitlab"])
+
+
+GITHUB_CLAIMS = {
+    "id": 583231,
+    "login": "octocat",
+    "name": None,
+    "avatar_url": "https://github/avatar.png",
+    "emails": [
+        {"email": "old@example.com", "primary": False, "verified": True},
+        {"email": "Octo@Example.com", "primary": True, "verified": True},
+    ],
+    "orgs": ["Hackathon-SID"],
+}
+
+
+def test_github_profile_reads_the_api_answers():
+    assert github_profile(GITHUB_CLAIMS) == Profile(
+        provider="github",
+        subject="583231",
+        display_name="octocat",
+        email="octo@example.com",
+        avatar_url="https://github/avatar.png",
+        groups=("Hackathon-SID",),
+    )
+
+
+def test_an_unverified_github_email_is_not_trusted():
+    emails = [{"email": "remi@irit.fr", "primary": True, "verified": False}]
+
+    assert github_profile({**GITHUB_CLAIMS, "emails": emails}).email is None
+
+
+def test_a_github_organization_admits_its_members_only(monkeypatch):
+    monkeypatch.setattr(config, "AUTH_ALLOWED_EMAIL_DOMAINS", [])
+    monkeypatch.setattr(config, "AUTH_GITHUB_ALLOWED_ORGS", ["hackathon-sid"])
+
+    assert is_allowed(github_profile(GITHUB_CLAIMS))
+    assert not is_allowed(github_profile({**GITHUB_CLAIMS, "orgs": ["hackathon-sid-2"]}))
+    assert not is_allowed(github_profile({**GITHUB_CLAIMS, "orgs": []}))
+
+
+def test_an_allowlist_does_not_open_the_door_to_another_provider(monkeypatch):
+    """A GitLab group and a GitHub organization of the same name are not the same people."""
+    monkeypatch.setattr(config, "AUTH_ALLOWED_EMAIL_DOMAINS", [])
+    monkeypatch.setattr(config, "AUTH_GITLAB_ALLOWED_GROUPS", ["hackathon-sid"])
+    monkeypatch.setattr(config, "AUTH_ALLOW_ANY_USER", True)
+
+    assert is_allowed(profile(groups=("hackathon-sid",)))
+    assert not is_allowed(github_profile(GITHUB_CLAIMS))
+    with pytest.raises(AuthConfigError, match="sign in with github"):
+        validate_config(["gitlab", "github"])

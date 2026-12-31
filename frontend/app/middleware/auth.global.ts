@@ -81,7 +81,7 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     // Another workspace than the one on screen: reload, so nothing of the first stays in memory
     const current = workspaceOfPath(from.path)
     if (current && current !== slug)
-      return navigateTo(to.fullPath, { external: true })
+      return navigateTo(withBase(useRuntimeConfig().app.baseURL, to.fullPath), { external: true })
     remember(slug)
 
     // A page that needs a role the user lacks (creating, in a workspace they can only read)

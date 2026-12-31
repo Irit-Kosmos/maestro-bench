@@ -29,7 +29,8 @@ const LAST_WORKSPACE_KEY = 'maestro-workspace'
  */
 export function useWorkspaces() {
   const workspaces = useState<Workspace[] | null>('workspaces', () => null)
-  const backUrl = useRuntimeConfig().public.BACK_URL as string
+  const { app: { baseURL }, public: publicConfig } = useRuntimeConfig()
+  const backUrl = publicConfig.BACK_URL as string
 
   async function load(): Promise<Workspace[]> {
     workspaces.value = await $fetch<Workspace[]>(`${backUrl}/workspaces`, { credentials: 'include' })
@@ -69,7 +70,7 @@ export function useWorkspaces() {
 
   /** Open a workspace (a full reload, on purpose) */
   function open(slug: string) {
-    return navigateTo(inWorkspace(slug, '/'), { external: true })
+    return navigateTo(withBase(baseURL, inWorkspace(slug, '/')), { external: true })
   }
 
   async function create(name: string): Promise<Workspace> {

@@ -32,6 +32,11 @@ useSeoMeta({
   title: 'Sign in',
 })
 
+const PROVIDER_ICONS: Record<string, string> = {
+  gitlab: 'i-ph-gitlab-logo',
+  github: 'i-ph-github-logo',
+}
+
 const route = useRoute()
 const { loginUrl } = useAuth()
 const { data: providers, pending, error } = await useMyLazyFetch<AuthProvider[]>('/auth/providers')
@@ -50,7 +55,7 @@ const next = computed(() => safeNextPath(route.query.next))
             Sign in to MAESTRO-bench
           </h1>
           <p class="text-sm text-muted">
-            Use your institutional account.
+            Use the account you were given access with.
           </p>
         </div>
       </div>
@@ -81,7 +86,7 @@ const next = computed(() => safeNextPath(route.query.next))
           v-for="provider in providers"
           :key="provider.name"
           :href="loginUrl(provider.name, next)"
-          :icon="provider.name === 'gitlab' ? 'i-ph-gitlab-logo' : undefined"
+          :icon="PROVIDER_ICONS[provider.name]"
           color="neutral"
           size="lg"
           block

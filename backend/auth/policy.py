@@ -46,7 +46,24 @@ class Profile:
 
 
 def has_restriction() -> bool:
-    return bool(config.AUTH_ALLOWED_EMAIL_DOMAINS or config.AUTH_GITLAB_ALLOWED_GROUPS)
+    return bool(
+        config.AUTH_ALLOWED_EMAIL_DOMAINS
+        or config.AUTH_GITLAB_ALLOWED_GROUPS
+        or config.AUTH_GITHUB_ALLOWED_ORGS
+    )
+
+
+def _allowed_groups(provider: str) -> list[str]:
+    """The groups (GitLab) or organizations (GitHub) whose members may sign in."""
+    return {
+        "gitlab": config.AUTH_GITLAB_ALLOWED_GROUPS,
+        "github": config.AUTH_GITHUB_ALLOWED_ORGS,
+    }.get(provider, [])
+
+
+def _is_restricted(provider: str) -> bool:
+    """Whether an allowlist applies to the accounts of this provider."""
+    return bool(config.AUTH_ALLOWED_EMAIL_DOMAINS or _allowed_groups(provider))
 
 
 def validate_config(providers: list[str]) -> None:
@@ -61,12 +78,21 @@ def validate_config(providers: list[str]) -> None:
     if not providers:
         problems.append(
             "no identity provider is configured: set AUTH_GITLAB_BASE_URL, "
-            "AUTH_GITLAB_CLIENT_ID and AUTH_GITLAB_CLIENT_SECRET"
+            "AUTH_GITLAB_CLIENT_ID and AUTH_GITLAB_CLIENT_SECRET, or "
+            "AUTH_GITHUB_CLIENT_ID and AUTH_GITHUB_CLIENT_SECRET"
         )
     if not has_restriction() and not config.AUTH_ALLOW_ANY_USER:
         problems.append(
-            "nobody is allowed to sign in: set AUTH_ALLOWED_EMAIL_DOMAINS or "
-            "AUTH_GITLAB_ALLOWED_GROUPS, or AUTH_ALLOW_ANY_USER=true to accept any account"
+            "nobody is allowed to sign in: set AUTH_ALLOWED_EMAIL_DOMAINS, "
+            "AUTH_GITLAB_ALLOWED_GROUPS or AUTH_GITHUB_ALLOWED_ORGS, or "
+            "AUTH_ALLOW_ANY_USER=true to accept any account"
+        )
+    if has_restriction():
+        problems.extend(
+            f"nobody is allowed to sign in with {provider}: the allowlists that are "
+            "set do not apply to it"
+            for provider in providers
+            if not _is_restricted(provider)
         )
     if problems:
         raise AuthConfigError("Invalid authentication settings: " + "; ".join(problems))
@@ -83,7 +109,7 @@ def _email_domain_allowed(profile: Profile) -> bool:
 def _group_allowed(profile: Profile) -> bool:
     # A member of a subgroup belongs to the groups above it
     for group in (g.strip("/").lower() for g in profile.groups):
-        for allowed in config.AUTH_GITLAB_ALLOWED_GROUPS:
+        for allowed in _allowed_groups(profile.provider):
             if group == allowed or group.startswith(f"{allowed}/"):
                 return True
     return False
@@ -93,9 +119,12 @@ def is_allowed(profile: Profile) -> bool:
     """Every restriction that is configured must be satisfied."""
     if not has_restriction():
         return config.AUTH_ALLOW_ANY_USER
+    # An allowlist meant for one provider never opens the door to the accounts of another
+    if not _is_restricted(profile.provider):
+        return False
     if config.AUTH_ALLOWED_EMAIL_DOMAINS and not _email_domain_allowed(profile):
         return False
-    return not (config.AUTH_GITLAB_ALLOWED_GROUPS and not _group_allowed(profile))
+    return not (_allowed_groups(profile.provider) and not _group_allowed(profile))
 
 
 def is_instance_admin(email: str | None) -> bool:

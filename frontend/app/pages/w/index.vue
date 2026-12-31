@@ -31,6 +31,7 @@ useSeoMeta({
 })
 
 const route = useRoute()
+const { baseURL } = useRuntimeConfig().app
 const { workspaces, open, create } = useWorkspaces()
 const { user, canCreateWorkspace, logout } = useAuth()
 const toast = useStandardToast()
@@ -82,7 +83,7 @@ async function submit() {
         <li v-for="workspace in workspaces" :key="workspace.slug">
           <!-- A plain link, so it opens in a new tab too; the full page load is what switching workspace does anyway -->
           <a
-            :href="inWorkspace(workspace.slug, '/')"
+            :href="withBase(baseURL, inWorkspace(workspace.slug, '/'))"
             class="flex w-full items-center gap-3 h-11 px-4 text-start outline-none hover:bg-elevated focus-visible:bg-elevated focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-inverted"
           >
             <span class="min-w-0 flex-1 truncate text-sm font-medium text-highlighted">{{ workspace.name }}</span>

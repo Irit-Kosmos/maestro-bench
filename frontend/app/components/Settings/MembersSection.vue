@@ -27,6 +27,7 @@ import { apiErrorMessage } from '~/composables/useAnalyses'
 const { members: api, invitations: invitationsApi } = useWorkspaceAdmin()
 const { can } = useCurrentWorkspace()
 const { user } = useAuth()
+const { baseURL } = useRuntimeConfig().app
 const { workspaces } = useWorkspaces()
 const { ok, fail } = useStandardToast()
 const { formatShortDate } = useUIHelpers()
@@ -91,7 +92,7 @@ async function removeMember() {
     if (isLeaving.value) {
       // The workspace is no longer yours: go to one that is, or to the list
       workspaces.value = null
-      await navigateTo('/w', { external: true })
+      await navigateTo(withBase(baseURL, '/w'), { external: true })
       return
     }
     await refresh()
