@@ -679,13 +679,13 @@ class User(SQLModel, table=True):
 
 
 class Identity(SQLModel, table=True):
-    """An account of a user at an identity provider (GitLab...)"""
+    """An account of a user at an identity provider (GitLab, GitHub)"""
 
     __table_args__ = (UniqueConstraint("provider", "subject"),)
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
-    provider: str  # "gitlab"
+    provider: str  # "gitlab", "github"
     subject: str  # the provider's stable id for the account
     email_at_login: str | None = None
     created_at: datetime = now_field()

@@ -26,6 +26,7 @@ const { workspace, archived, can } = useCurrentWorkspace()
 const { lifecycle } = useWorkspaceAdmin()
 const { workspaces } = useWorkspaces()
 const { ok, fail } = useStandardToast()
+const { baseURL } = useRuntimeConfig().app
 
 const isOwner = computed(() => can('owner'))
 // An archived workspace is read-only, but its owner can still reopen or delete it
@@ -104,7 +105,7 @@ async function remove() {
   try {
     await lifecycle.remove(confirmation.value)
     workspaces.value = null
-    await navigateTo('/w', { external: true })
+    await navigateTo(withBase(baseURL, '/w'), { external: true })
   }
   catch (error) {
     failed(error, 'Couldn’t delete the workspace')

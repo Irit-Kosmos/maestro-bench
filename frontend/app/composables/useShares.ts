@@ -22,6 +22,7 @@ import type { Share, ShareKind } from '~/types'
 /** The public links of a workspace's items: who may read an item without an account. */
 export function useShares() {
   const { $api } = useNuxtApp()
+  const { baseURL } = useRuntimeConfig().app
 
   /** The active link of an item, or null when it is not shared */
   function getShare(kind: ShareKind, itemId: number) {
@@ -45,7 +46,7 @@ export function useShares() {
 
   /** The address to give out */
   function linkOf(share: Share): string {
-    return `${window.location.origin}${inShare(share.token, '/')}`
+    return `${window.location.origin}${withBase(baseURL, inShare(share.token, '/'))}`
   }
 
   return {

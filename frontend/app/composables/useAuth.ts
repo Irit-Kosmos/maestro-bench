@@ -36,7 +36,8 @@ export function useAuth() {
   const canCreateWorkspace = useState('auth-can-create-workspace', () => false)
   // Whether this instance lets items be shared through a public link
   const publicSharing = useState('auth-public-sharing', () => false)
-  const backUrl = useRuntimeConfig().public.BACK_URL as string
+  const { app: { baseURL }, public: publicConfig } = useRuntimeConfig()
+  const backUrl = publicConfig.BACK_URL as string
 
   /** Ask the backend; null when nobody is signed in. Any other failure is left to the caller. */
   async function fetchMe(): Promise<AuthUser | null> {
@@ -71,7 +72,7 @@ export function useAuth() {
     }
     finally {
       forget()
-      await navigateTo('/login', { external: true })
+      await navigateTo(withBase(baseURL, '/login'), { external: true })
     }
   }
 

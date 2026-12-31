@@ -29,6 +29,7 @@ import logging
 from typing import Annotated
 from urllib.parse import quote, urlsplit
 
+import httpx
 from authlib.integrations.base_client import OAuthError
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
@@ -39,7 +40,7 @@ from sqlmodel import Session
 import config
 from auth import providers
 from auth.deps import CurrentUser, get_engine, require_user
-from auth.policy import Profile, has_restriction, is_allowed
+from auth.policy import Profile, is_allowed
 from auth.sessions import create_session, csrf_token, end_session
 from auth.users import sign_in
 from auth.workspaces import can_create_workspace, claim_default_workspace
@@ -145,11 +146,9 @@ async def callback(
 
     try:
         token = await client.authorize_access_token(request)
-        claims = dict(token.get("userinfo") or {})
-        if has_restriction() and "groups_direct" not in claims:
-            claims.update(await client.userinfo(token=token))
-        profile = providers.PROVIDERS[provider].to_profile(claims)
-    except (OAuthError, KeyError) as error:
+        identity = providers.PROVIDERS[provider]
+        profile = identity.to_profile(await identity.fetch_claims(client, token))
+    except (OAuthError, KeyError, httpx.HTTPError) as error:
         logger.warning("Sign-in with %s failed: %s", provider, error)
         return _login_error("login_failed")
 

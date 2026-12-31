@@ -98,7 +98,7 @@ app = FastAPI(
 app.add_middleware(
     SessionMiddleware,
     secret_key=config.SECRET_KEY,
-    session_cookie="maestro_oauth",
+    session_cookie=f"{config.SESSION_COOKIE_NAME}_oauth",
     max_age=600,
     same_site="lax",
     https_only=config.COOKIE_SECURE,

@@ -61,7 +61,8 @@ maestro-bench/
 - At least one LLM provider API key (OpenAI, Anthropic or Mistral), or a local
   [Ollama](https://ollama.com) server (no key needed).
 - A GitLab account (the IRIT's, <https://gitlab.irit.fr>): sign-in goes through
-  GitLab, and you create an application there (see step 1).
+  GitLab, and you create an application there (see step 1). Or a GitHub account
+  (see [Signing in with GitHub](#signing-in-with-github)).
 - Either **Docker + Docker Compose**, or for local development
   [uv](https://docs.astral.sh/uv/) (Python 3.12+),
   [pnpm](https://pnpm.io/) (Node.js 24+) and a PostgreSQL server (the Compose
@@ -103,8 +104,8 @@ Then fill in the rest of `backend/.env`:
 | `INSTANCE_ADMINS` | Your email. The first admin to sign in owns the `default` workspace, where the seed script puts the sample data |
 | An LLM key, e.g. `MISTRAL_API_KEY` | At least one provider key, or `OLLAMA_API_BASE` for a local Ollama |
 
-The backend refuses to start without a secret, a GitLab application and a
-sign-in rule. The `.env.example` file lists the optional settings, and
+The backend refuses to start without a secret, a GitLab or GitHub application
+and a sign-in rule. The `.env.example` file lists the optional settings, and
 [Configuration](#configuration) describes them all.
 
 ### 2a. Run with Docker Compose
@@ -272,8 +273,9 @@ in `.gitlab-ci.yml` (`RUFF_VERSION`).
 
 ### Backend (`backend/.env`)
 
-Required to start: `SECRET_KEY`, the three `AUTH_GITLAB_*` settings, and one of
-`AUTH_ALLOWED_EMAIL_DOMAINS`, `AUTH_GITLAB_ALLOWED_GROUPS` or
+Required to start: `SECRET_KEY`, an identity provider (the three `AUTH_GITLAB_*`
+settings, the two `AUTH_GITHUB_*` ones, or both), and one of
+`AUTH_ALLOWED_EMAIL_DOMAINS`, `AUTH_GITLAB_ALLOWED_GROUPS`, `AUTH_GITHUB_ALLOWED_ORGS` or
 `AUTH_ALLOW_ANY_USER=true`. Everything else is optional. Docker Compose sets
 `DATABASE_URL` itself, and `DATA_DIR` is `/data` in the image.
 
@@ -299,13 +301,16 @@ Required to start: `SECRET_KEY`, the three `AUTH_GITLAB_*` settings, and one of
 | `PUBLIC_SHARING_ENABLED` | `true` | Whether editors can make public read-only links (see [Public links](#public-links)). Set to `false` to turn the feature off for the whole instance: no link can be made, the buttons disappear, and the links already made stop answering. |
 | `AUTH_GITLAB_BASE_URL` | - | Your GitLab, e.g. `https://gitlab.example.org`. |
 | `AUTH_GITLAB_CLIENT_ID` / `AUTH_GITLAB_CLIENT_SECRET` | - | The GitLab application's ID and secret. |
-| `AUTH_ALLOWED_EMAIL_DOMAINS` | - | Comma-separated email domains allowed to sign in (`example.org,example.com`). The email must be verified by GitLab. |
+| `AUTH_ALLOWED_EMAIL_DOMAINS` | - | Comma-separated email domains allowed to sign in (`example.org,example.com`). The email must be verified by the identity provider (on GitHub, the primary one counts). |
 | `AUTH_GITLAB_ALLOWED_GROUPS` | - | Comma-separated GitLab group paths (`org/team`). Members of a subgroup are admitted. Only groups the user joined directly are seen (`groups_direct` claim). |
-| `AUTH_ALLOW_ANY_USER` | `false` | Admit any account of the identity provider. Ignored when an allowlist is set. When both allowlists are set, a user must satisfy both. With none set and this off, the backend refuses to start. |
+| `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET` | - | The GitHub OAuth app's ID and secret (see [Signing in with GitHub](#signing-in-with-github)). |
+| `AUTH_GITHUB_ALLOWED_ORGS` | - | Comma-separated GitHub organizations whose members may sign in. |
+| `AUTH_ALLOW_ANY_USER` | `false` | Admit any account of the identity provider. Ignored when an allowlist is set. A user must satisfy every allowlist that applies to their provider: the email domains apply to all, the groups to GitLab, the organizations to GitHub. A provider that no allowlist applies to stops the backend from starting. With none set and this off, the backend refuses to start. |
 | `INSTANCE_ADMINS` | - | Comma-separated emails of the instance administrators. The first one to sign in becomes the owner of the `default` workspace, which holds the data that existed before workspaces, if it has no owner yet. They can also create workspaces when `WORKSPACE_CREATION=admins`. |
 | `WORKSPACE_CREATION` | `any` | `any`: every signed-in user can create a workspace. `admins`: only the instance administrators. |
 | `FRONTEND_URL` | first `CORS_ORIGINS` entry | Where the browser reaches the UI. The session cookie is `Secure` when it is `https://`. |
-| `PUBLIC_API_URL` | `http://localhost:8000` | Where the browser reaches the API; the GitLab redirect URI is `<PUBLIC_API_URL>/auth/gitlab/callback`. |
+| `PUBLIC_API_URL` | `http://localhost:8000` | Where the browser reaches the API; the redirect URI to register is `<PUBLIC_API_URL>/auth/gitlab/callback` (or `/auth/github/callback`). |
+| `SESSION_COOKIE_NAME` | `maestro_session` | Name of the session cookie. Two instances on the same host name need one each. |
 | `SESSION_IDLE_DAYS` / `SESSION_MAX_DAYS` | `7` / `30` | A session expires after this many days without activity, and in any case after the second. |
 
 ### Frontend
@@ -316,7 +321,25 @@ Nothing to set for a local run. These are read from the environment (or a
 | Variable | Default | Description |
 |---|---|---|
 | `NUXT_PUBLIC_BACK_URL` | `http://localhost:8000` | Backend URL as seen from the browser. |
+| `NUXT_APP_BASE_URL` | `/` | Path the app is served under, e.g. `/team-a/`. End `FRONTEND_URL` with the same path (without the last slash) and keep it out of `CORS_ORIGINS`. |
 | `NUXT_PUBLIC_SOURCE_URL` | <https://github.com/Irit-Kosmos/maestro-bench> | Where the "Source code" entry of the help menu (the `?` at the bottom of the sidebar) leads. Empty hides the entry. |
+
+### Signing in with GitHub
+
+Instead of GitLab, or next to it:
+
+1. On GitHub, open the organization's **Settings → Developer settings → OAuth
+   Apps** (or those of your own account) and click **New OAuth app**.
+2. **Authorization callback URL**: `<PUBLIC_API_URL>/auth/github/callback`.
+3. Copy the **Client ID** and a new **client secret** into
+   `AUTH_GITHUB_CLIENT_ID` and `AUTH_GITHUB_CLIENT_SECRET`.
+4. Set `AUTH_GITHUB_ALLOWED_ORGS` to the organization whose members may sign in.
+   Only members who accepted their invitation count; outside collaborators of a
+   repository are not members.
+
+If the organization restricts third-party applications and does not own the
+OAuth app, an owner has to approve it: until then its members are refused.
+Someone who signs in with GitHub and with GitLab gets two separate users.
 
 ### Workspaces
 

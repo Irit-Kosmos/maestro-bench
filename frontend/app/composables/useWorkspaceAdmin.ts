@@ -34,6 +34,7 @@ import type {
  */
 export function useWorkspaceAdmin() {
   const { $api } = useNuxtApp()
+  const { baseURL } = useRuntimeConfig().app
   const { slug } = useWorkspace()
   const { workspaces } = useWorkspaces()
   const base = () => `/workspaces/${slug.value}`
@@ -70,7 +71,7 @@ export function useWorkspaceAdmin() {
       }),
     revoke: (id: number) => $api(`${base()}/invitations/${id}`, { method: 'DELETE' }),
     /** The link to give to the invited person */
-    link: (token: string) => `${window.location.origin}/join/${token}`,
+    link: (token: string) => `${window.location.origin}${withBase(baseURL, `/join/${token}`)}`,
   }
 
   const keys = {

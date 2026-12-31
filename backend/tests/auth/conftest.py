@@ -40,6 +40,7 @@ def auth_config(monkeypatch):
         "SESSION_MAX_DAYS": 30,
         "AUTH_ALLOWED_EMAIL_DOMAINS": ["irit.fr"],
         "AUTH_GITLAB_ALLOWED_GROUPS": [],
+        "AUTH_GITHUB_ALLOWED_ORGS": [],
         "AUTH_ALLOW_ANY_USER": False,
         "INSTANCE_ADMINS": [],
     }

@@ -92,7 +92,7 @@ PROVIDERS_INSTANCE_FALLBACK = (
 )
 
 # Where the browser reaches the UI and the API; the OAuth redirect URI registered
-# in GitLab is <PUBLIC_API_URL>/auth/gitlab/callback.
+# at the identity provider is <PUBLIC_API_URL>/auth/<gitlab or github>/callback.
 FRONTEND_URL = os.getenv("FRONTEND_URL") or (CORS_ORIGINS[0] if CORS_ORIGINS else "")
 PUBLIC_API_URL = os.getenv("PUBLIC_API_URL", f"http://localhost:{API_PORT}").rstrip("/")
 
@@ -100,7 +100,9 @@ PUBLIC_API_URL = os.getenv("PUBLIC_API_URL", f"http://localhost:{API_PORT}").rst
 # analysis or a study. Off, the links already made stop answering too.
 PUBLIC_SHARING_ENABLED = os.getenv("PUBLIC_SHARING_ENABLED", "true").lower() == "true"
 
-SESSION_COOKIE_NAME = "maestro_session"
+# Two instances on the same host name need a cookie name each: cookies ignore ports
+# and the API reads the first name it knows
+SESSION_COOKIE_NAME = os.getenv("SESSION_COOKIE_NAME") or "maestro_session"
 SESSION_IDLE_DAYS = int(os.getenv("SESSION_IDLE_DAYS", "7"))
 SESSION_MAX_DAYS = int(os.getenv("SESSION_MAX_DAYS", "30"))
 # The cookie is Secure whenever the UI is served over https
@@ -113,6 +115,7 @@ AUTH_ALLOWED_EMAIL_DOMAINS = [
 AUTH_GITLAB_ALLOWED_GROUPS = [
     group.strip("/").lower() for group in _csv("AUTH_GITLAB_ALLOWED_GROUPS")
 ]
+AUTH_GITHUB_ALLOWED_ORGS = [org.lower() for org in _csv("AUTH_GITHUB_ALLOWED_ORGS")]
 # Explicit opt-in to let any account of the identity provider in
 AUTH_ALLOW_ANY_USER = os.getenv("AUTH_ALLOW_ANY_USER", "false").lower() == "true"
 INSTANCE_ADMINS = [email.lower() for email in _csv("INSTANCE_ADMINS")]
@@ -120,6 +123,9 @@ INSTANCE_ADMINS = [email.lower() for email in _csv("INSTANCE_ADMINS")]
 AUTH_GITLAB_BASE_URL = os.getenv("AUTH_GITLAB_BASE_URL", "").rstrip("/")
 AUTH_GITLAB_CLIENT_ID = os.getenv("AUTH_GITLAB_CLIENT_ID", "")
 AUTH_GITLAB_CLIENT_SECRET = os.getenv("AUTH_GITLAB_CLIENT_SECRET", "")
+
+AUTH_GITHUB_CLIENT_ID = os.getenv("AUTH_GITHUB_CLIENT_ID", "")
+AUTH_GITHUB_CLIENT_SECRET = os.getenv("AUTH_GITHUB_CLIENT_SECRET", "")
 
 # Who may create workspaces: "any" signed-in user, or only the "admins"
 WORKSPACE_CREATION = os.getenv("WORKSPACE_CREATION", "any").lower()

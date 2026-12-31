@@ -19,14 +19,14 @@
 
 """Identity providers: one entry of configuration and one profile adapter each."""
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
 from authlib.integrations.starlette_client import OAuth, StarletteOAuth2App
 
 import config
-from auth.policy import Profile
+from auth.policy import Profile, has_restriction
 
 oauth = OAuth()
 
@@ -37,6 +37,8 @@ class Provider:
     label: str
     is_configured: Callable[[], bool]
     register: Callable[[], None]
+    # What the provider says about the account, once it has given a token
+    fetch_claims: Callable[[StarletteOAuth2App, dict[str, Any]], Awaitable[dict[str, Any]]]
     to_profile: Callable[[dict[str, Any]], Profile]
 
 
@@ -64,6 +66,15 @@ def gitlab_profile(claims: dict[str, Any]) -> Profile:
     )
 
 
+async def _gitlab_claims(
+    client: StarletteOAuth2App, token: dict[str, Any]
+) -> dict[str, Any]:
+    claims = dict(token.get("userinfo") or {})
+    if has_restriction() and "groups_direct" not in claims:
+        claims.update(await client.userinfo(token=token))
+    return claims
+
+
 def _register_gitlab() -> None:
     oauth.register(
         name="gitlab",
@@ -73,6 +84,61 @@ def _register_gitlab() -> None:
             f"{config.AUTH_GITLAB_BASE_URL}/.well-known/openid-configuration"
         ),
         client_kwargs={"scope": "openid profile email"},
+    )
+
+
+def github_profile(claims: dict[str, Any]) -> Profile:
+    """GitHub's `/user`, plus the `emails` and `orgs` that `_github_claims` adds."""
+    primary = next(
+        (
+            entry["email"]
+            for entry in claims.get("emails") or ()
+            if entry.get("primary") and _is_true(entry.get("verified"))
+        ),
+        None,
+    )
+    return Profile(
+        provider="github",
+        # The numeric id: a login can be renamed, then taken by someone else
+        subject=str(claims["id"]),
+        display_name=claims.get("name") or claims["login"],
+        email=primary.lower() if primary else None,
+        avatar_url=claims.get("avatar_url"),
+        groups=tuple(claims.get("orgs") or ()),
+    )
+
+
+async def _github_claims(
+    client: StarletteOAuth2App, token: dict[str, Any]
+) -> dict[str, Any]:
+    """GitHub has no OpenID Connect for users: its API says who the account is."""
+
+    async def get(path: str) -> Any:
+        response = await client.get(path, token=token)
+        response.raise_for_status()
+        return response.json()
+
+    claims = dict(await get("user"))
+    claims["emails"] = await get("user/emails")
+    if config.AUTH_GITHUB_ALLOWED_ORGS:
+        # Active only: an invitation that was not accepted yet does not count
+        memberships = await get("user/memberships/orgs?state=active&per_page=100")
+        claims["orgs"] = [m["organization"]["login"] for m in memberships]
+    return claims
+
+
+def _register_github() -> None:
+    scopes = ["read:user", "user:email"]
+    if config.AUTH_GITHUB_ALLOWED_ORGS:
+        scopes.append("read:org")
+    oauth.register(
+        name="github",
+        client_id=config.AUTH_GITHUB_CLIENT_ID,
+        client_secret=config.AUTH_GITHUB_CLIENT_SECRET,
+        authorize_url="https://github.com/login/oauth/authorize",
+        access_token_url="https://github.com/login/oauth/access_token",
+        api_base_url="https://api.github.com/",
+        client_kwargs={"scope": " ".join(scopes)},
     )
 
 
@@ -86,7 +152,18 @@ PROVIDERS: dict[str, Provider] = {
             and config.AUTH_GITLAB_CLIENT_SECRET
         ),
         register=_register_gitlab,
+        fetch_claims=_gitlab_claims,
         to_profile=gitlab_profile,
+    ),
+    "github": Provider(
+        name="github",
+        label="GitHub",
+        is_configured=lambda: bool(
+            config.AUTH_GITHUB_CLIENT_ID and config.AUTH_GITHUB_CLIENT_SECRET
+        ),
+        register=_register_github,
+        fetch_claims=_github_claims,
+        to_profile=github_profile,
     ),
 }
 
